@@ -71,6 +71,8 @@ void describe('GT7 binary telemetry parser', () => {
     buf.writeUInt8((2 << 4) | 4, 0x90) // Gear 4, suggested 2
     buf.writeUInt8(255, 0x91) // 100% throttle
     buf.writeUInt8(128, 0x92) // ~50% brake
+    buf.writeFloatLE(150, 0xa4) // FL wheel RPS
+    buf.writeFloatLE(0.33, 0xb4) // FL tire radius (150 * 0.33 = 49.5 m/s)
     buf.writeFloatLE(0.5, 0xf4) // 50% clutch
     buf.writeInt32LE(3428, 0x124) // Car code
 
@@ -89,6 +91,8 @@ void describe('GT7 binary telemetry parser', () => {
     assert.equal(Math.round(parsed.fuelPercent), 50)
     assert.ok(Math.abs(parsed.boostBar - 1.25) < 0.001)
     assert.equal(parsed.tires.fl.tempC, 85)
+    assert.ok(Math.abs(parsed.tires.fl.speedKmh - 178.2) < 0.2)
+    assert.ok(Math.abs(parsed.tires.fl.speedMph - 110.728) < 0.2)
     assert.equal(parsed.tires.rr.tempC, 82)
     assert.equal(parsed.lapCount, 3)
     assert.equal(parsed.totalLaps, 10)

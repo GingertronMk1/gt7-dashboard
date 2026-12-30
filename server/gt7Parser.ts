@@ -24,13 +24,16 @@ function buildTire(
   suspensionHeightM: number,
   carSpeedKmh: number,
 ): TireData {
-  const speedKmh = Math.abs(wheelRps) * radiusM * 3.6
+  const speedMps = Math.abs(wheelRps) * radiusM
+  const speedKmh = speedMps * 3.6
+  const speedMph = speedMps * 2.23693629
   const slipRatio = carSpeedKmh > 5 ? speedKmh / carSpeedKmh : 1
   return {
     tempC,
     radiusM,
     wheelRps,
     speedKmh,
+    speedMph,
     slipRatio,
     suspensionHeightM,
   }

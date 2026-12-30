@@ -40,6 +40,7 @@ const DEFAULT_TELEMETRY: Gt7Telemetry = {
       radiusM: 0.33,
       wheelRps: 0,
       speedKmh: 0,
+      speedMph: 0,
       slipRatio: 1,
       suspensionHeightM: 0.06,
     },
@@ -48,6 +49,7 @@ const DEFAULT_TELEMETRY: Gt7Telemetry = {
       radiusM: 0.33,
       wheelRps: 0,
       speedKmh: 0,
+      speedMph: 0,
       slipRatio: 1,
       suspensionHeightM: 0.06,
     },
@@ -56,6 +58,7 @@ const DEFAULT_TELEMETRY: Gt7Telemetry = {
       radiusM: 0.33,
       wheelRps: 0,
       speedKmh: 0,
+      speedMph: 0,
       slipRatio: 1,
       suspensionHeightM: 0.06,
     },
@@ -64,6 +67,7 @@ const DEFAULT_TELEMETRY: Gt7Telemetry = {
       radiusM: 0.33,
       wheelRps: 0,
       speedKmh: 0,
+      speedMph: 0,
       slipRatio: 1,
       suspensionHeightM: 0.06,
     },
@@ -219,6 +223,7 @@ export function useGt7Telemetry() {
     const minAlertRpm = 7200
     const maxAlertRpm = 8350
     const speedMps = speedKmh / 3.6
+    const speedMph = speedMps * 2.23693629
     const fuelLevel = Math.max(12, 68.4 - t * 0.04)
 
     return {
@@ -227,7 +232,7 @@ export function useGt7Telemetry() {
       carCode: 3428,
       speedMps,
       speedKmh,
-      speedMph: speedMps * 2.23693629,
+      speedMph,
       rpm,
       minAlertRpm,
       maxAlertRpm,
@@ -250,6 +255,7 @@ export function useGt7Telemetry() {
           radiusM: 0.33,
           wheelRps: speedMps / 0.33,
           speedKmh,
+          speedMph,
           slipRatio: brake > 70 ? 0.88 : 1.0,
           suspensionHeightM: 0.055,
         },
@@ -258,6 +264,7 @@ export function useGt7Telemetry() {
           radiusM: 0.33,
           wheelRps: speedMps / 0.33,
           speedKmh,
+          speedMph,
           slipRatio: brake > 70 ? 0.89 : 1.0,
           suspensionHeightM: 0.054,
         },
@@ -266,6 +273,7 @@ export function useGt7Telemetry() {
           radiusM: 0.34,
           wheelRps: speedMps / 0.34,
           speedKmh,
+          speedMph,
           slipRatio: throttle > 85 && gear <= 2 ? 1.12 : 1.0,
           suspensionHeightM: 0.062,
         },
@@ -274,6 +282,7 @@ export function useGt7Telemetry() {
           radiusM: 0.34,
           wheelRps: speedMps / 0.34,
           speedKmh,
+          speedMph,
           slipRatio: throttle > 85 && gear <= 2 ? 1.11 : 1.0,
           suspensionHeightM: 0.061,
         },

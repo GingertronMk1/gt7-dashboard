@@ -19,7 +19,7 @@ const {
   toggleDemoMode,
 } = useGt7Telemetry()
 
-const unit = ref<'kmh' | 'mph'>('kmh')
+const unit = ref<'kmh' | 'mph'>('mph')
 const editingIp = ref(false)
 const ipInput = ref('')
 
@@ -182,7 +182,7 @@ function applyTargetIp() {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
         <!-- Left: Tires & Engine Vitals -->
         <div class="lg:col-span-3 flex flex-col gap-4">
-          <TireMonitor :tires="telemetry.tires" />
+          <TireMonitor :tires="telemetry.tires" :unit="unit" />
           <EngineVitals :telemetry="telemetry" />
         </div>
 

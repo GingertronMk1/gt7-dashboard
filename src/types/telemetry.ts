@@ -18,6 +18,7 @@ export interface TireData {
   radiusM: number
   wheelRps: number
   speedKmh: number
+  speedMph: number
   slipRatio: number
   suspensionHeightM: number
 }

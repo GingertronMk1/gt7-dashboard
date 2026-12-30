@@ -3,6 +3,7 @@ import type { Gt7Telemetry, TireData } from '../types/telemetry'
 
 defineProps<{
   tires: Gt7Telemetry['tires']
+  unit: 'kmh' | 'mph'
 }>()
 
 function tempBadgeClass(tempC: number) {
@@ -52,7 +53,8 @@ const corners: { key: keyof Gt7Telemetry['tires']; label: string }[] = [
           {{ Math.round(tires[corner.key].tempC) }}°
         </div>
         <div class="mt-1.5 text-[11px] opacity-75 tabular-nums">
-          {{ Math.round(tires[corner.key].speedKmh) }} km/h
+          {{ Math.round(unit === 'kmh' ? tires[corner.key].speedKmh : tires[corner.key].speedMph) }}
+          {{ unit === 'kmh' ? 'km/h' : 'mph' }}
         </div>
       </div>
     </div>
