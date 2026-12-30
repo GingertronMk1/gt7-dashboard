@@ -1,43 +1,41 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Gt7Telemetry } from '../types/telemetry'
+import { storeToRefs } from 'pinia'
+import { useTelemetryStore } from '../stores/telemetry'
 
-const props = defineProps<{
-  telemetry: Gt7Telemetry
-  unit: 'kmh' | 'mph'
-}>()
+const { telemetry, unit } = storeToRefs(useTelemetryStore())
 
 const displaySpeed = computed(() =>
-  Math.round(props.unit === 'kmh' ? props.telemetry.speedKmh : props.telemetry.speedMph),
+  Math.round(unit.value === 'kmh' ? telemetry.value.speedKmh : telemetry.value.speedMph),
 )
 
 const displayGear = computed(() => {
-  const g = props.telemetry.gear
+  const g = telemetry.value.gear
   if (g === 0) return 'R'
   if (g === 15) return 'N'
   return String(g)
 })
 
 const hasSuggestedGear = computed(
-  () => props.telemetry.suggestedGear > 0 && props.telemetry.suggestedGear < 15,
+  () => telemetry.value.suggestedGear > 0 && telemetry.value.suggestedGear < 15,
 )
 
 const maxRpmScale = computed(() => {
-  const max = props.telemetry.maxAlertRpm > 0 ? props.telemetry.maxAlertRpm : 8500
+  const max = telemetry.value.maxAlertRpm > 0 ? telemetry.value.maxAlertRpm : 8500
   return Math.ceil((max * 1.08) / 1000) * 1000
 })
 
 const rpmRatio = computed(() =>
-  Math.min(1, Math.max(0, props.telemetry.rpm / Math.max(1, maxRpmScale.value))),
+  Math.min(1, Math.max(0, telemetry.value.rpm / Math.max(1, maxRpmScale.value))),
 )
 
 const redlineRatio = computed(() => {
-  const red = props.telemetry.minAlertRpm > 0 ? props.telemetry.minAlertRpm : 7200
+  const red = telemetry.value.minAlertRpm > 0 ? telemetry.value.minAlertRpm : 7200
   return Math.min(1, Math.max(0, red / Math.max(1, maxRpmScale.value)))
 })
 
 const barColor = computed(() => {
-  if (props.telemetry.flags.revLimitBlink) return 'bg-fuchsia-500'
+  if (telemetry.value.flags.revLimitBlink) return 'bg-fuchsia-500'
   if (rpmRatio.value >= redlineRatio.value) return 'bg-red-500'
   if (rpmRatio.value >= redlineRatio.value * 0.8) return 'bg-amber-400'
   return 'bg-sky-400'

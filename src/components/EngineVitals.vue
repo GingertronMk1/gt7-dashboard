@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Gt7Telemetry } from '../types/telemetry'
+import { storeToRefs } from 'pinia'
+import { useTelemetryStore } from '../stores/telemetry'
 
-const props = defineProps<{
-  telemetry: Gt7Telemetry
-}>()
+const { telemetry } = storeToRefs(useTelemetryStore())
 
-const fuelLow = computed(() => props.telemetry.fuelCapacity > 0 && props.telemetry.fuelPercent < 15)
+const fuelLow = computed(() => telemetry.value.fuelCapacity > 0 && telemetry.value.fuelPercent < 15)
 
 const boostPercent = computed(() => {
   // Map -1.0 .. +2.5 bar to 0..100%
-  return Math.min(100, Math.max(0, ((props.telemetry.boostBar + 1.0) / 3.5) * 100))
+  return Math.min(100, Math.max(0, ((telemetry.value.boostBar + 1.0) / 3.5) * 100))
 })
 </script>
 

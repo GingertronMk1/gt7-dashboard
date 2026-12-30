@@ -1,10 +1,31 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useTelemetryStore } from '../stores/telemetry'
 import type { Gt7Telemetry, TireData } from '../types/telemetry'
 
-defineProps<{
-  tires: Gt7Telemetry['tires']
-  unit: 'kmh' | 'mph'
-}>()
+const { telemetry, unit } = storeToRefs(useTelemetryStore())
+const tires = computed(() => telemetry.value.tires)
+
+const MAX_SUSP_DELTA_MM = 30
+
+function suspensionDeltaMm(tire: TireData): number {
+  return (tire.suspensionHeightM - telemetry.value.bodyHeightM) * 1000
+}
+
+function formatSuspensionDelta(deltaMm: number): string {
+  const rounded = Math.abs(deltaMm) < 0.05 ? 0 : deltaMm
+  const sign = rounded > 0 ? '+' : ''
+  return `${sign}${rounded.toFixed(1)} mm`
+}
+
+function suspensionBarStyle(deltaMm: number): Record<string, string> {
+  const clamped = Math.max(-MAX_SUSP_DELTA_MM, Math.min(MAX_SUSP_DELTA_MM, deltaMm))
+  const widthPct = (Math.abs(clamped) / MAX_SUSP_DELTA_MM) * 50
+  return clamped < 0
+    ? { left: `${50 - widthPct}%`, width: `${widthPct}%` }
+    : { left: '50%', width: `${widthPct}%` }
+}
 
 function tempBadgeClass(tempC: number) {
   if (tempC < 60) return 'bg-sky-500/20 border-sky-400/60 text-sky-300'
@@ -55,6 +76,22 @@ const corners: { key: keyof Gt7Telemetry['tires']; label: string }[] = [
         <div class="mt-1.5 text-[11px] opacity-75 tabular-nums">
           {{ Math.round(unit === 'kmh' ? tires[corner.key].speedKmh : tires[corner.key].speedMph) }}
           {{ unit === 'kmh' ? 'km/h' : 'mph' }}
+        </div>
+        <div class="mt-2 pt-2 border-t border-current/15 space-y-1">
+          <div class="flex items-center justify-between text-[10px] tabular-nums">
+            <span class="uppercase tracking-wider opacity-65">Susp</span>
+            <span class="font-semibold">
+              {{ formatSuspensionDelta(suspensionDeltaMm(tires[corner.key])) }}
+            </span>
+          </div>
+          <div class="relative h-1.5 w-full rounded-full bg-slate-950/60 overflow-hidden">
+            <div class="absolute inset-y-0 left-1/2 w-px bg-slate-400/50" />
+            <div
+              class="absolute inset-y-0 rounded-full transition-[left,width] duration-75"
+              :class="suspensionDeltaMm(tires[corner.key]) < 0 ? 'bg-amber-400' : 'bg-sky-400'"
+              :style="suspensionBarStyle(suspensionDeltaMm(tires[corner.key]))"
+            />
+          </div>
         </div>
       </div>
     </div>

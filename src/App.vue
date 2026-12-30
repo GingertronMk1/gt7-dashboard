@@ -1,25 +1,23 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { Activity, Gauge, Play, Radio, Settings2, Square, Wifi, WifiOff } from 'lucide-vue-next'
 import EngineVitals from './components/EngineVitals.vue'
 import MainCluster from './components/MainCluster.vue'
 import PedalInputs from './components/PedalInputs.vue'
 import ShiftLights from './components/ShiftLights.vue'
+import TelemetryClock from './components/TelemetryClock.vue'
+import TelemetryJsonPanel from './components/TelemetryJsonPanel.vue'
 import TimingPanel from './components/TimingPanel.vue'
 import TireMonitor from './components/TireMonitor.vue'
 import { useGt7Telemetry } from './composables/useGt7Telemetry'
+import { useTelemetryStore } from './stores/telemetry'
 
-const {
-  telemetry,
-  bridgeStatus,
-  wsConnected,
-  demoMode,
-  pedalHistory,
-  setTargetIp,
-  toggleDemoMode,
-} = useGt7Telemetry()
+const isDev = import.meta.env.DEV
+const telemetryStore = useTelemetryStore()
+const { bridgeStatus, wsConnected, demoMode, unit } = storeToRefs(telemetryStore)
+const { setTargetIp, toggleDemoMode } = useGt7Telemetry()
 
-const unit = ref<'kmh' | 'mph'>('mph')
 const editingIp = ref(false)
 const ipInput = ref('')
 
@@ -68,6 +66,9 @@ function applyTargetIp() {
 
         <!-- Controls & Connection Status -->
         <div class="flex flex-wrap items-center gap-2">
+          <!-- Telemetry Payload Clock -->
+          <TelemetryClock />
+
           <!-- Connection Pill -->
           <div
             class="flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold"
@@ -136,7 +137,7 @@ function applyTargetIp() {
           <button
             type="button"
             class="rounded-lg border border-slate-800 bg-slate-900/80 hover:bg-slate-800 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-slate-200 transition-colors"
-            @click="unit = unit === 'kmh' ? 'mph' : 'kmh'"
+            @click="telemetryStore.toggleUnit()"
           >
             {{ unit === 'kmh' ? 'KM/H' : 'MPH' }}
           </button>
@@ -171,37 +172,30 @@ function applyTargetIp() {
     <!-- Main Cockpit -->
     <main class="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 flex flex-col gap-4">
       <!-- Full-width Shift Lights -->
-      <ShiftLights
-        :rpm="telemetry.rpm"
-        :min-alert-rpm="telemetry.minAlertRpm"
-        :max-alert-rpm="telemetry.maxAlertRpm"
-        :rev-limit-blink="telemetry.flags.revLimitBlink"
-      />
+      <ShiftLights />
 
       <!-- 3-Column Motorsport Layout -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
         <!-- Left: Tires & Engine Vitals -->
         <div class="lg:col-span-3 flex flex-col gap-4">
-          <TireMonitor :tires="telemetry.tires" :unit="unit" />
-          <EngineVitals :telemetry="telemetry" />
+          <TireMonitor />
+          <EngineVitals />
         </div>
 
         <!-- Center: Main Tachometer, Gear & Speed -->
         <div class="lg:col-span-6 flex flex-col">
-          <MainCluster :telemetry="telemetry" :unit="unit" class="flex-1" />
+          <MainCluster class="flex-1" />
         </div>
 
         <!-- Right: Pedals & Session Timing -->
         <div class="lg:col-span-3 flex flex-col gap-4">
-          <PedalInputs
-            :throttle="telemetry.throttle"
-            :brake="telemetry.brake"
-            :clutch="telemetry.clutch"
-            :history="pedalHistory"
-          />
-          <TimingPanel :telemetry="telemetry" />
+          <PedalInputs />
+          <TimingPanel />
         </div>
       </div>
+
+      <!-- Dev-only Raw Telemetry JSON Readout -->
+      <TelemetryJsonPanel v-if="isDev" />
     </main>
   </div>
 </template>

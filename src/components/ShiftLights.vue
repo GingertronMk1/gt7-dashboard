@@ -1,29 +1,30 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useTelemetryStore } from '../stores/telemetry'
 
-const props = defineProps<{
-  rpm: number
-  minAlertRpm: number
-  maxAlertRpm: number
-  revLimitBlink: boolean
-}>()
+const { telemetry } = storeToRefs(useTelemetryStore())
 
 const LED_COUNT = 15
 
 const activeCount = computed(() => {
-  const max = props.maxAlertRpm > 0 ? props.maxAlertRpm : 8000
-  const start = props.minAlertRpm > 0 ? props.minAlertRpm * 0.65 : max * 0.55
-  if (props.rpm <= start) return 0
-  const progress = Math.min(1, Math.max(0, (props.rpm - start) / Math.max(1, max - start)))
+  const max = telemetry.value.maxAlertRpm > 0 ? telemetry.value.maxAlertRpm : 8000
+  const start = telemetry.value.minAlertRpm > 0 ? telemetry.value.minAlertRpm * 0.65 : max * 0.55
+  if (telemetry.value.rpm <= start) return 0
+  const progress = Math.min(
+    1,
+    Math.max(0, (telemetry.value.rpm - start) / Math.max(1, max - start)),
+  )
   return Math.round(progress * LED_COUNT)
 })
 
 function ledClasses(index: number) {
-  const isLit = props.revLimitBlink || index < activeCount.value
+  const revLimitBlink = telemetry.value.flags.revLimitBlink
+  const isLit = revLimitBlink || index < activeCount.value
   if (!isLit) {
     return 'bg-slate-800/80 border-slate-700/60'
   }
-  if (props.revLimitBlink) {
+  if (revLimitBlink) {
     return 'bg-fuchsia-500 border-fuchsia-300 shadow-[0_0_16px_rgba(217,70,239,0.95)] animate-pulse'
   }
   if (index < 5) {

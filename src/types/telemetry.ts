@@ -1,3 +1,22 @@
+export interface Vec3 {
+  x: number
+  y: number
+  z: number
+}
+
+export interface CarRotation {
+  pitch: number
+  yaw: number
+  roll: number
+}
+
+export interface RoadPlane {
+  x: number
+  y: number
+  z: number
+  distance: number
+}
+
 export interface Gt7Flags {
   carOnTrack: boolean
   paused: boolean
@@ -23,10 +42,45 @@ export interface TireData {
   suspensionHeightM: number
 }
 
+/** Extra fields present in GT7 Packet B (316 bytes) and Packet ~ (344 bytes) */
+export interface Gt7MotionData {
+  wheelRotationRad: number
+  steeringFfb: number
+  sway: number
+  heave: number
+  surge: number
+}
+
+/** Extra fields present in GT7 Packet ~ (344 bytes) */
+export interface Gt7ExtendedData {
+  throttleFiltered: number // 0..100
+  brakeFiltered: number // 0..100
+  unknown0x13e: number
+  unknown0x13f: number
+  torqueVectors: {
+    fl: number
+    fr: number
+    rl: number
+    rr: number
+  }
+  energyRecovery: number
+  unknown0x154: number
+}
+
+export type Gt7PacketType = 'A' | 'B' | '~'
+
 export interface Gt7Telemetry {
   timestamp: number
+  packetType: Gt7PacketType
+  packetLength: number
   packetId: number
   carCode: number
+  position: Vec3
+  velocity: Vec3
+  rotation: CarRotation
+  relativeOrientationToNorth: number
+  angularVelocity: Vec3
+  bodyHeightM: number
   speedMps: number
   speedKmh: number
   speedMph: number
@@ -39,13 +93,18 @@ export interface Gt7Telemetry {
   brake: number // 0..100
   clutch: number // 0..100
   clutchEngagement: number // 0..100
+  rpmFromClutchToGearbox: number
+  transmissionTopSpeed: number
+  gearRatios: number[]
   fuelLevel: number
   fuelCapacity: number
   fuelPercent: number
+  boostRaw: number
   boostBar: number
   oilPressureBar: number
   oilTempC: number
   waterTempC: number
+  roadPlane: RoadPlane
   tires: {
     fl: TireData
     fr: TireData
@@ -60,8 +119,12 @@ export interface Gt7Telemetry {
   racePosition: number
   totalCars: number
   calculatedMaxSpeedKmh: number
-  bodyHeightM: number
+  flagsMask: number
   flags: Gt7Flags
+  unknown0x93: number
+  unknownFloats0xd4: number[]
+  motion: Gt7MotionData | null
+  extended: Gt7ExtendedData | null
 }
 
 export interface BridgeStatus {

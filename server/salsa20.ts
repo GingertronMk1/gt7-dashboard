@@ -1,6 +1,8 @@
 const GT7_KEY_STRING = 'Simulator Interface Packet GT7 ver 0.0'
 const GT7_KEY = Buffer.from(GT7_KEY_STRING, 'ascii').subarray(0, 32)
-const GT7_IV_XOR = 0xdeadbeaf
+export const GT7_IV_XOR_A = 0xdeadbeaf
+export const GT7_IV_XOR_B = 0xdeadbeef
+export const GT7_IV_XOR_TILDE = 0x55fabb4f
 export const GT7_MAGIC = 0x47375330 // "0S7G" LE / "G7S0"
 
 function rotl32(v: number, c: number): number {
@@ -159,16 +161,25 @@ export function decryptGt7Packet(raw: Buffer): Buffer | null {
   }
 
   const iv1 = raw.readUInt32LE(0x40)
-  const iv2 = (iv1 ^ GT7_IV_XOR) >>> 0
+  const xorCandidates =
+    raw.length >= 344
+      ? [GT7_IV_XOR_TILDE, GT7_IV_XOR_B, GT7_IV_XOR_A]
+      : raw.length >= 316
+        ? [GT7_IV_XOR_B, GT7_IV_XOR_A, GT7_IV_XOR_TILDE]
+        : [GT7_IV_XOR_A, GT7_IV_XOR_B, GT7_IV_XOR_TILDE]
 
   const nonce = Buffer.allocUnsafe(8)
-  nonce.writeUInt32LE(iv2, 0)
   nonce.writeUInt32LE(iv1, 4)
 
-  const decrypted = salsa20Xor(raw, GT7_KEY, nonce)
-  if (decrypted.readUInt32LE(0x00) !== GT7_MAGIC) {
-    return null
+  for (const xorConst of xorCandidates) {
+    const iv2 = (iv1 ^ xorConst) >>> 0
+    nonce.writeUInt32LE(iv2, 0)
+
+    const decrypted = salsa20Xor(raw, GT7_KEY, nonce)
+    if (decrypted.readUInt32LE(0x00) === GT7_MAGIC) {
+      return decrypted
+    }
   }
 
-  return decrypted
+  return null
 }

@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Gt7Telemetry } from '../types/telemetry'
+import { storeToRefs } from 'pinia'
+import { useTelemetryStore } from '../stores/telemetry'
 
-const props = defineProps<{
-  telemetry: Gt7Telemetry
-}>()
+const { telemetry } = storeToRefs(useTelemetryStore())
 
 function formatLapTime(ms: number): string {
   if (ms <= 0) return '--:--.---'
@@ -15,8 +14,8 @@ function formatLapTime(ms: number): string {
 }
 
 const lastDelta = computed(() => {
-  if (props.telemetry.bestLapMs <= 0 || props.telemetry.lastLapMs <= 0) return null
-  const diff = (props.telemetry.lastLapMs - props.telemetry.bestLapMs) / 1000
+  if (telemetry.value.bestLapMs <= 0 || telemetry.value.lastLapMs <= 0) return null
+  const diff = (telemetry.value.lastLapMs - telemetry.value.bestLapMs) / 1000
   return {
     text: `${diff >= 0 ? '+' : ''}${diff.toFixed(3)}s`,
     isBest: diff <= 0.001,

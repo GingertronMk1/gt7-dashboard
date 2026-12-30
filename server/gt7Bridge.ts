@@ -8,7 +8,9 @@ import { decryptGt7Packet } from './salsa20.ts'
 
 const SEND_PORT = 33739
 const RECEIVE_PORT = 33740
-const HEARTBEAT_PAYLOAD = Buffer.from('A', 'ascii')
+const envHeartbeat = process.env.GT7_HEARTBEAT?.trim()
+const HEARTBEAT_CHAR = envHeartbeat !== undefined && envHeartbeat.length > 0 ? envHeartbeat : '~'
+const HEARTBEAT_PAYLOAD = Buffer.from(HEARTBEAT_CHAR, 'ascii')
 const WS_PATH = '/ws/telemetry'
 
 export class Gt7TelemetryBridge {

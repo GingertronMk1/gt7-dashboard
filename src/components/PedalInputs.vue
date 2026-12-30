@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { PedalSample } from '../composables/useGt7Telemetry'
+import { storeToRefs } from 'pinia'
+import { useTelemetryStore, type PedalSample } from '../stores/telemetry'
 
-const props = defineProps<{
-  throttle: number
-  brake: number
-  clutch: number
-  history: PedalSample[]
-}>()
+const { telemetry, pedalHistory } = storeToRefs(useTelemetryStore())
+
+const throttle = computed(() => telemetry.value.throttle)
+const brake = computed(() => telemetry.value.brake)
+const clutch = computed(() => telemetry.value.clutch)
 
 function buildPolyline(selector: (s: PedalSample) => number): string {
-  const len = props.history.length
+  const len = pedalHistory.value.length
   if (len < 2) return ''
-  return props.history
+  return pedalHistory.value
     .map((sample, i) => {
       const x = (i / (len - 1)) * 200
       const y = 76 - (Math.min(100, Math.max(0, selector(sample))) / 100) * 72

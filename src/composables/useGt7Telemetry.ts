@@ -1,132 +1,15 @@
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import type {
-  BridgeStatus,
-  Gt7Telemetry,
-  WsClientMessage,
-  WsServerMessage,
-} from '../types/telemetry'
-
-export interface PedalSample {
-  throttle: number
-  brake: number
-}
-
-const DEFAULT_TELEMETRY: Gt7Telemetry = {
-  timestamp: Date.now(),
-  packetId: 0,
-  carCode: 0,
-  speedMps: 0,
-  speedKmh: 0,
-  speedMph: 0,
-  rpm: 0,
-  minAlertRpm: 6800,
-  maxAlertRpm: 8200,
-  gear: 15,
-  suggestedGear: 15,
-  throttle: 0,
-  brake: 0,
-  clutch: 0,
-  clutchEngagement: 100,
-  fuelLevel: 0,
-  fuelCapacity: 100,
-  fuelPercent: 0,
-  boostBar: 0,
-  oilPressureBar: 0,
-  oilTempC: 0,
-  waterTempC: 0,
-  tires: {
-    fl: {
-      tempC: 25,
-      radiusM: 0.33,
-      wheelRps: 0,
-      speedKmh: 0,
-      speedMph: 0,
-      slipRatio: 1,
-      suspensionHeightM: 0.06,
-    },
-    fr: {
-      tempC: 25,
-      radiusM: 0.33,
-      wheelRps: 0,
-      speedKmh: 0,
-      speedMph: 0,
-      slipRatio: 1,
-      suspensionHeightM: 0.06,
-    },
-    rl: {
-      tempC: 25,
-      radiusM: 0.33,
-      wheelRps: 0,
-      speedKmh: 0,
-      speedMph: 0,
-      slipRatio: 1,
-      suspensionHeightM: 0.06,
-    },
-    rr: {
-      tempC: 25,
-      radiusM: 0.33,
-      wheelRps: 0,
-      speedKmh: 0,
-      speedMph: 0,
-      slipRatio: 1,
-      suspensionHeightM: 0.06,
-    },
-  },
-  lapCount: 0,
-  totalLaps: 0,
-  bestLapMs: -1,
-  lastLapMs: -1,
-  dayProgressionMs: 0,
-  racePosition: 0,
-  totalCars: 0,
-  calculatedMaxSpeedKmh: 300,
-  bodyHeightM: 0.06,
-  flags: {
-    carOnTrack: false,
-    paused: false,
-    loading: false,
-    inGear: false,
-    hasTurbo: false,
-    revLimitBlink: false,
-    handbrake: false,
-    lights: false,
-    highBeams: false,
-    lowBeams: false,
-    asmActive: false,
-    tcsActive: false,
-  },
-}
-
-const TRACE_LENGTH = 160
+import { onBeforeUnmount, onMounted } from 'vue'
+import { useTelemetryStore } from '../stores/telemetry'
+import type { Gt7Telemetry, WsClientMessage, WsServerMessage } from '../types/telemetry'
 
 export function useGt7Telemetry() {
-  const telemetry = ref<Gt7Telemetry>(structuredClone(DEFAULT_TELEMETRY))
-  const bridgeStatus = ref<BridgeStatus>({
-    connected: false,
-    psIp: '',
-    sendPort: 33739,
-    receivePort: 33740,
-    packetsPerSec: 0,
-    lastPacketAt: null,
-    error: null,
-  })
-  const wsConnected = ref(false)
-  const demoMode = ref(false)
-  const pedalHistory = ref<PedalSample[]>(
-    Array.from({ length: TRACE_LENGTH }, () => ({ throttle: 0, brake: 0 })),
-  )
+  const store = useTelemetryStore()
 
   let ws: WebSocket | null = null
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null
   let demoTimer: ReturnType<typeof setInterval> | null = null
   let demoTick = 0
   let destroyed = false
-
-  function pushPedalSample(throttle: number, brake: number) {
-    const next = pedalHistory.value.slice(1)
-    next.push({ throttle, brake })
-    pedalHistory.value = next
-  }
 
   function connectWs() {
     if (destroyed) return
@@ -136,17 +19,16 @@ export function useGt7Telemetry() {
     ws = new WebSocket(url)
 
     ws.onopen = () => {
-      wsConnected.value = true
+      store.setWsConnected(true)
     }
 
     ws.onmessage = (event) => {
       try {
         const msg = JSON.parse(event.data as string) as WsServerMessage
         if (msg.type === 'status') {
-          bridgeStatus.value = msg.data
-        } else if (!demoMode.value) {
-          telemetry.value = msg.data
-          pushPedalSample(msg.data.throttle, msg.data.brake)
+          store.setBridgeStatus(msg.data)
+        } else if (!store.demoMode) {
+          store.setTelemetry(msg.data)
         }
       } catch {
         // Ignore malformed packets
@@ -154,7 +36,7 @@ export function useGt7Telemetry() {
     }
 
     ws.onclose = () => {
-      wsConnected.value = false
+      store.setWsConnected(false)
       if (!destroyed) {
         reconnectTimer = setTimeout(connectWs, 1500)
       }
@@ -226,10 +108,46 @@ export function useGt7Telemetry() {
     const speedMph = speedMps * 2.23693629
     const fuelLevel = Math.max(12, 68.4 - t * 0.04)
 
+    const boostBar = throttle > 50 ? 0.4 + (rpm / 8500) * 1.15 : -0.45
+    const revLimitBlink = rpm > 8150
+    const tcsActive = throttle > 85 && gear === 2
+    const flagsMask =
+      (1 << 0) |
+      (1 << 3) |
+      (1 << 4) |
+      (revLimitBlink ? 1 << 5 : 0) |
+      (1 << 7) |
+      (1 << 9) |
+      (tcsActive ? 1 << 11 : 0)
+
     return {
       timestamp: Date.now(),
+      packetType: '~',
+      packetLength: 344,
       packetId: demoTick,
       carCode: 3428,
+      position: {
+        x: Math.cos(t * 0.25) * 420,
+        y: 12.4 + Math.sin(t * 0.5) * 2.5,
+        z: Math.sin(t * 0.25) * 420,
+      },
+      velocity: {
+        x: -Math.sin(t * 0.25) * speedMps,
+        y: 0,
+        z: Math.cos(t * 0.25) * speedMps,
+      },
+      rotation: {
+        pitch: brake > 40 ? -0.025 : throttle > 80 ? 0.015 : 0,
+        yaw: ((t * 0.25) % 2) - 1,
+        roll: cycle >= 14.5 ? 0.04 : 0,
+      },
+      relativeOrientationToNorth: (Math.cos(t * 0.25) + 1) / 2,
+      angularVelocity: {
+        x: 0,
+        y: cycle >= 14.5 ? 0.45 : 0.02,
+        z: 0,
+      },
+      bodyHeightM: 0.058,
       speedMps,
       speedKmh,
       speedMph,
@@ -242,13 +160,18 @@ export function useGt7Telemetry() {
       brake,
       clutch: 0,
       clutchEngagement: 100,
+      rpmFromClutchToGearbox: rpm,
+      transmissionTopSpeed: 318,
+      gearRatios: [3.25, 2.38, 1.82, 1.44, 1.18, 0.98, 0, 0],
       fuelLevel,
       fuelCapacity: 100,
       fuelPercent: fuelLevel,
-      boostBar: throttle > 50 ? 0.4 + (rpm / 8500) * 1.15 : -0.45,
+      boostRaw: boostBar + 1.0,
+      boostBar,
       oilPressureBar: 2.2 + (rpm / 8500) * 3.8,
       oilTempC: 104 + Math.sin(t * 0.2) * 3,
       waterTempC: 89 + Math.cos(t * 0.15) * 2,
+      roadPlane: { x: 0, y: 1, z: 0, distance: -12.4 },
       tires: {
         fl: {
           tempC: 86 + (brake > 40 ? 9 : 0) + Math.sin(t * 0.4) * 3,
@@ -257,7 +180,8 @@ export function useGt7Telemetry() {
           speedKmh,
           speedMph,
           slipRatio: brake > 70 ? 0.88 : 1.0,
-          suspensionHeightM: 0.055,
+          suspensionHeightM:
+            0.058 - (brake / 100) * 0.014 + (throttle / 100) * 0.006 + Math.sin(t * 7) * 0.001,
         },
         fr: {
           tempC: 89 + (brake > 40 ? 10 : 0) + Math.cos(t * 0.35) * 3,
@@ -266,7 +190,12 @@ export function useGt7Telemetry() {
           speedKmh,
           speedMph,
           slipRatio: brake > 70 ? 0.89 : 1.0,
-          suspensionHeightM: 0.054,
+          suspensionHeightM:
+            0.058 -
+            (brake / 100) * 0.014 +
+            (throttle / 100) * 0.006 -
+            (cycle >= 14.5 ? 0.008 : 0) +
+            Math.cos(t * 7) * 0.001,
         },
         rl: {
           tempC: 82 + (throttle > 80 ? 6 : 0) + Math.sin(t * 0.3) * 2,
@@ -275,7 +204,8 @@ export function useGt7Telemetry() {
           speedKmh,
           speedMph,
           slipRatio: throttle > 85 && gear <= 2 ? 1.12 : 1.0,
-          suspensionHeightM: 0.062,
+          suspensionHeightM:
+            0.058 + (brake / 100) * 0.01 - (throttle / 100) * 0.009 + Math.sin(t * 6.5) * 0.001,
         },
         rr: {
           tempC: 84 + (throttle > 80 ? 7 : 0) + Math.cos(t * 0.3) * 2,
@@ -284,7 +214,12 @@ export function useGt7Telemetry() {
           speedKmh,
           speedMph,
           slipRatio: throttle > 85 && gear <= 2 ? 1.11 : 1.0,
-          suspensionHeightM: 0.061,
+          suspensionHeightM:
+            0.058 +
+            (brake / 100) * 0.01 -
+            (throttle / 100) * 0.009 -
+            (cycle >= 14.5 ? 0.006 : 0) +
+            Math.cos(t * 6.5) * 0.001,
         },
       },
       lapCount: 4,
@@ -295,40 +230,55 @@ export function useGt7Telemetry() {
       racePosition: 2,
       totalCars: 16,
       calculatedMaxSpeedKmh: 318,
-      bodyHeightM: 0.058,
+      flagsMask,
       flags: {
         carOnTrack: true,
         paused: false,
         loading: false,
         inGear: true,
         hasTurbo: true,
-        revLimitBlink: rpm > 8150,
+        revLimitBlink,
         handbrake: false,
         lights: true,
         highBeams: false,
         lowBeams: true,
         asmActive: false,
-        tcsActive: throttle > 85 && gear === 2,
+        tcsActive,
+      },
+      unknown0x93: 0,
+      unknownFloats0xd4: [0, 0, 0, 0, 0, 0, 0, 0],
+      motion: {
+        wheelRotationRad: cycle >= 14.5 ? 0.65 : Math.sin(t * 0.8) * 0.08,
+        steeringFfb: cycle >= 14.5 ? 0.42 : 0.05,
+        sway: cycle >= 14.5 ? 1.35 : 0.05,
+        heave: Math.sin(t * 8) * 0.08,
+        surge: brake > 40 ? -1.6 : throttle > 80 ? 0.85 : 0,
+      },
+      extended: {
+        throttleFiltered: tcsActive ? throttle * 0.85 : throttle,
+        brakeFiltered: brake,
+        unknown0x13e: 0,
+        unknown0x13f: 0,
+        torqueVectors: { fl: 0, fr: 0, rl: 0, rr: 0 },
+        energyRecovery: brake > 40 ? 0.65 : 0,
+        unknown0x154: 0,
       },
     }
   }
 
   function toggleDemoMode() {
-    demoMode.value = !demoMode.value
-    if (demoMode.value) {
+    const nextEnabled = !store.demoMode
+    store.setDemoMode(nextEnabled)
+    if (nextEnabled) {
       demoTimer = setInterval(() => {
-        const frame = generateDemoFrame()
-        telemetry.value = frame
-        pushPedalSample(frame.throttle, frame.brake)
+        store.setTelemetry(generateDemoFrame())
       }, 1000 / 60)
     } else if (demoTimer) {
       clearInterval(demoTimer)
       demoTimer = null
-      telemetry.value = structuredClone(DEFAULT_TELEMETRY)
+      store.resetTelemetry()
     }
   }
-
-  const isLive = computed(() => demoMode.value || bridgeStatus.value.connected)
 
   onMounted(() => {
     connectWs()
@@ -342,12 +292,6 @@ export function useGt7Telemetry() {
   })
 
   return {
-    telemetry,
-    bridgeStatus,
-    wsConnected,
-    demoMode,
-    isLive,
-    pedalHistory,
     setTargetIp,
     toggleDemoMode,
   }

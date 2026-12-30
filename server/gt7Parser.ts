@@ -1,4 +1,11 @@
-import type { Gt7Flags, Gt7Telemetry, TireData } from '../src/types/telemetry.ts'
+import type {
+  Gt7ExtendedData,
+  Gt7Flags,
+  Gt7MotionData,
+  Gt7PacketType,
+  Gt7Telemetry,
+  TireData,
+} from '../src/types/telemetry.ts'
 
 function parseFlags(mask: number): Gt7Flags {
   return {
@@ -39,8 +46,42 @@ function buildTire(
   }
 }
 
+function readFloatArray(buf: Buffer, offset: number, count: number): number[] {
+  const values: number[] = []
+  for (let i = 0; i < count; i++) {
+    values.push(buf.readFloatLE(offset + i * 4))
+  }
+  return values
+}
+
 export function parseGt7Packet(buf: Buffer): Gt7Telemetry {
+  const packetLength = buf.length
+  const packetType: Gt7PacketType = packetLength >= 344 ? '~' : packetLength >= 316 ? 'B' : 'A'
+
+  const position = {
+    x: buf.readFloatLE(0x04),
+    y: buf.readFloatLE(0x08),
+    z: buf.readFloatLE(0x0c),
+  }
+  const velocity = {
+    x: buf.readFloatLE(0x10),
+    y: buf.readFloatLE(0x14),
+    z: buf.readFloatLE(0x18),
+  }
+  const rotation = {
+    pitch: buf.readFloatLE(0x1c),
+    yaw: buf.readFloatLE(0x20),
+    roll: buf.readFloatLE(0x24),
+  }
+  const relativeOrientationToNorth = buf.readFloatLE(0x28)
+  const angularVelocity = {
+    x: buf.readFloatLE(0x2c),
+    y: buf.readFloatLE(0x30),
+    z: buf.readFloatLE(0x34),
+  }
+  const bodyHeightM = buf.readFloatLE(0x38)
   const rpm = buf.readFloatLE(0x3c)
+  // 0x40..0x43 is the Salsa20 IV (already consumed during decryption)
   const fuelLevel = buf.readFloatLE(0x44)
   const fuelCapacity = buf.readFloatLE(0x48)
   const speedMps = buf.readFloatLE(0x4c)
@@ -75,6 +116,14 @@ export function parseGt7Packet(buf: Buffer): Gt7Telemetry {
 
   const throttle = (buf.readUInt8(0x91) / 255) * 100
   const brake = (buf.readUInt8(0x92) / 255) * 100
+  const unknown0x93 = buf.readUInt8(0x93)
+
+  const roadPlane = {
+    x: buf.readFloatLE(0x94),
+    y: buf.readFloatLE(0x98),
+    z: buf.readFloatLE(0x9c),
+    distance: buf.readFloatLE(0xa0),
+  }
 
   const wheelRpsFL = buf.readFloatLE(0xa4)
   const wheelRpsFR = buf.readFloatLE(0xa8)
@@ -91,18 +140,59 @@ export function parseGt7Packet(buf: Buffer): Gt7Telemetry {
   const suspRL = buf.readFloatLE(0xcc)
   const suspRR = buf.readFloatLE(0xd0)
 
+  const unknownFloats0xd4 = readFloatArray(buf, 0xd4, 8)
+
   const clutch = buf.readFloatLE(0xf4) * 100
   const clutchEngagement = buf.readFloatLE(0xf8) * 100
-  const bodyHeightM = buf.readFloatLE(0x38)
+  const rpmFromClutchToGearbox = buf.readFloatLE(0xfc)
+  const transmissionTopSpeed = buf.readFloatLE(0x100)
+  const gearRatios = readFloatArray(buf, 0x104, 8)
   const carCode = buf.readInt32LE(0x124)
+
+  const motion: Gt7MotionData | null =
+    packetLength >= 316
+      ? {
+          wheelRotationRad: buf.readFloatLE(0x128),
+          steeringFfb: buf.readFloatLE(0x12c),
+          sway: buf.readFloatLE(0x130),
+          heave: buf.readFloatLE(0x134),
+          surge: buf.readFloatLE(0x138),
+        }
+      : null
+
+  const extended: Gt7ExtendedData | null =
+    packetLength >= 344
+      ? {
+          throttleFiltered: (buf.readUInt8(0x13c) / 255) * 100,
+          brakeFiltered: (buf.readUInt8(0x13d) / 255) * 100,
+          unknown0x13e: buf.readUInt8(0x13e),
+          unknown0x13f: buf.readUInt8(0x13f),
+          torqueVectors: {
+            fl: buf.readFloatLE(0x140),
+            fr: buf.readFloatLE(0x144),
+            rl: buf.readFloatLE(0x148),
+            rr: buf.readFloatLE(0x14c),
+          },
+          energyRecovery: buf.readFloatLE(0x150),
+          unknown0x154: buf.readFloatLE(0x154),
+        }
+      : null
 
   const fuelPercent =
     fuelCapacity > 0 ? Math.min(100, Math.max(0, (fuelLevel / fuelCapacity) * 100)) : 0
 
   return {
     timestamp: Date.now(),
+    packetType,
+    packetLength,
     packetId,
     carCode,
+    position,
+    velocity,
+    rotation,
+    relativeOrientationToNorth,
+    angularVelocity,
+    bodyHeightM,
     speedMps,
     speedKmh,
     speedMph,
@@ -115,13 +205,18 @@ export function parseGt7Packet(buf: Buffer): Gt7Telemetry {
     brake,
     clutch,
     clutchEngagement,
+    rpmFromClutchToGearbox,
+    transmissionTopSpeed,
+    gearRatios,
     fuelLevel,
     fuelCapacity,
     fuelPercent,
+    boostRaw,
     boostBar: boostRaw - 1.0,
     oilPressureBar,
     oilTempC,
     waterTempC,
+    roadPlane,
     tires: {
       fl: buildTire(tireTempFL, wheelRpsFL, tireRadiusFL, suspFL, speedKmh),
       fr: buildTire(tireTempFR, wheelRpsFR, tireRadiusFR, suspFR, speedKmh),
@@ -136,7 +231,11 @@ export function parseGt7Packet(buf: Buffer): Gt7Telemetry {
     racePosition,
     totalCars,
     calculatedMaxSpeedKmh,
-    bodyHeightM,
+    flagsMask,
     flags: parseFlags(flagsMask),
+    unknown0x93,
+    unknownFloats0xd4,
+    motion,
+    extended,
   }
 }
