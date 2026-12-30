@@ -24,8 +24,11 @@ export class Gt7TelemetryBridge {
   private lastError: string | null = null
   private started = false
 
-  constructor(defaultPsIp = '192.168.1.172') {
-    this.psIp = process.env.GT7_PS_IP || defaultPsIp
+  constructor(psIp = '') {
+    this.psIp = (process.env.GT7_PS_IP || psIp).trim()
+    if (!this.psIp) {
+      this.lastError = 'GT7_PS_IP is not set. Add it to .env or configure it via the PS5 IP button.'
+    }
     this.wss = new WebSocketServer({ noServer: true })
 
     this.wss.on('connection', (ws) => {
@@ -92,8 +95,12 @@ export class Gt7TelemetryBridge {
     })
 
     sock.bind(RECEIVE_PORT, '0.0.0.0', () => {
-      console.log(`[GT7 Telemetry] Listening on UDP :${RECEIVE_PORT}, sending heartbeats to ${this.psIp}:${SEND_PORT}`)
-      this.sendHeartbeat()
+      if (this.psIp) {
+        console.log(`[GT7 Telemetry] Listening on UDP :${RECEIVE_PORT}, sending heartbeats to ${this.psIp}:${SEND_PORT}`)
+        this.sendHeartbeat()
+      } else {
+        console.warn(`[GT7 Telemetry] Listening on UDP :${RECEIVE_PORT}, but GT7_PS_IP is not set in .env`)
+      }
     })
 
     this.heartbeatTimer = setInterval(() => {
@@ -127,7 +134,7 @@ export class Gt7TelemetryBridge {
   }
 
   private sendHeartbeat(): void {
-    if (!this.socket) return
+    if (!this.socket || !this.psIp) return
     this.socket.send(HEARTBEAT_PAYLOAD, 0, HEARTBEAT_PAYLOAD.length, SEND_PORT, this.psIp, (err) => {
       if (err) {
         this.lastError = `Heartbeat to ${this.psIp}:${SEND_PORT} failed: ${err.message}`

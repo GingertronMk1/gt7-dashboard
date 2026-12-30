@@ -66,7 +66,7 @@ export function useGt7Telemetry() {
   const telemetry = ref<Gt7Telemetry>(structuredClone(DEFAULT_TELEMETRY))
   const bridgeStatus = ref<BridgeStatus>({
     connected: false,
-    psIp: '192.168.1.172',
+    psIp: '',
     sendPort: 33739,
     receivePort: 33740,
     packetsPerSec: 0,

@@ -21,7 +21,7 @@ const {
 
 const unit = ref<'kmh' | 'mph'>('kmh')
 const editingIp = ref(false)
-const ipInput = ref('192.168.1.172')
+const ipInput = ref('')
 
 watch(
   () => bridgeStatus.value.psIp,
@@ -57,7 +57,7 @@ function applyTargetIp() {
               Gran Turismo 7 <span class="text-red-500">Telemetry</span>
             </h1>
             <p class="text-[11px] text-slate-400">
-              UDP {{ bridgeStatus.receivePort }} &larr; {{ bridgeStatus.psIp }}:{{ bridgeStatus.sendPort }}
+              UDP {{ bridgeStatus.receivePort }} &larr; {{ bridgeStatus.psIp || 'Unconfigured' }}:{{ bridgeStatus.sendPort }}
             </p>
           </div>
         </div>
@@ -86,7 +86,9 @@ function applyTargetIp() {
             <span v-else-if="bridgeStatus.connected">
               Live &middot; {{ bridgeStatus.packetsPerSec }} Hz
             </span>
-            <span v-else-if="wsConnected">Waiting for GT7 ({{ bridgeStatus.psIp }})</span>
+            <span v-else-if="wsConnected">
+              {{ bridgeStatus.psIp ? `Waiting for GT7 (${bridgeStatus.psIp})` : 'Set GT7_PS_IP in .env' }}
+            </span>
             <span v-else>Bridge Offline</span>
           </div>
 
@@ -99,7 +101,7 @@ function applyTargetIp() {
             <input
               v-model="ipInput"
               type="text"
-              placeholder="192.168.1.172"
+              placeholder="PlayStation IP"
               class="w-32 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1 text-xs font-mono text-white focus:border-red-500 focus:outline-none"
             />
             <button

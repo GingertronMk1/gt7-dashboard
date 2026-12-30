@@ -2,17 +2,17 @@ import type { Plugin } from 'vite'
 import { Gt7TelemetryBridge } from './gt7Bridge.ts'
 
 export interface Gt7PluginOptions {
-  defaultPsIp?: string
+  psIp?: string
 }
 
 export function gt7TelemetryPlugin(options: Gt7PluginOptions = {}): Plugin {
-  const defaultPsIp = options.defaultPsIp ?? '192.168.1.172'
+  const psIp = options.psIp ?? ''
 
   return {
     name: 'gt7-telemetry-bridge',
 
     configureServer(server) {
-      const bridge = new Gt7TelemetryBridge(defaultPsIp)
+      const bridge = new Gt7TelemetryBridge(psIp)
       bridge.start()
 
       server.httpServer?.on('upgrade', bridge.handleUpgrade)
@@ -22,7 +22,7 @@ export function gt7TelemetryPlugin(options: Gt7PluginOptions = {}): Plugin {
     },
 
     configurePreviewServer(server) {
-      const bridge = new Gt7TelemetryBridge(defaultPsIp)
+      const bridge = new Gt7TelemetryBridge(psIp)
       bridge.start()
 
       server.httpServer?.on('upgrade', bridge.handleUpgrade)

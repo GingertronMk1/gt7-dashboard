@@ -4,7 +4,7 @@
  *
  * Usage:
  *   node bin/test-telemetry.mjs --self-test          # Verify Salsa20 cipher & packet parser offline
- *   node bin/test-telemetry.mjs [PS_IP] [SECONDS]    # Send UDP heartbeats & log live packets (default 192.168.1.172, 10s)
+ *   node bin/test-telemetry.mjs [PS_IP] [SECONDS]    # Send UDP heartbeats & log live packets (reads GT7_PS_IP from .env, 10s default)
  */
 
 import dgram from 'node:dgram'
@@ -67,7 +67,17 @@ if (args.includes('--self-test')) {
   process.exit(0)
 }
 
-const psIp = args[0] || process.env.GT7_PS_IP || '192.168.1.172'
+try {
+  process.loadEnvFile?.()
+} catch {
+  // .env file is optional if GT7_PS_IP is passed via CLI or environment
+}
+
+const psIp = args[0] || process.env.GT7_PS_IP || ''
+if (!psIp) {
+  console.error('✗ PlayStation IP not configured. Set GT7_PS_IP in .env or pass it as the first argument.')
+  process.exit(1)
+}
 const durationSec = Number(args[1] || 10)
 const SEND_PORT = 33739
 const RECEIVE_PORT = 33740

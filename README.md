@@ -1,10 +1,10 @@
 # Gran Turismo 7 Telemetry Dashboard
 
-A real-time, servable **Gran Turismo 7** motorsport telemetry dashboard built with **Vue 3**, **TypeScript**, and **Tailwind CSS**, featuring an integrated Node.js UDP-to-WebSocket telemetry bridge configured for PlayStation IP `192.168.1.172`.
+A real-time, servable **Gran Turismo 7** motorsport telemetry dashboard built with **Vue 3**, **TypeScript**, and **Tailwind CSS**, featuring an integrated Node.js UDP-to-WebSocket telemetry bridge configured via `.env`.
 
 ## Features
 
-- **Integrated GT7 UDP Telemetry Bridge**: Runs directly inside the Vite dev and preview servers — sends `A` heartbeats to `192.168.1.172:33739`, receives encrypted 60 Hz packets on UDP `:33740`, decrypts them using a pure-TypeScript **Salsa20** implementation (`0xDEADBEAF` nonce derivation), and streams parsed JSON to the browser over `/ws/telemetry`.
+- **Integrated GT7 UDP Telemetry Bridge**: Runs directly inside the Vite dev and preview servers — sends `A` heartbeats to `$GT7_PS_IP:33739`, receives encrypted 60 Hz packets on UDP `:33740`, decrypts them using a pure-TypeScript **Salsa20** implementation (`0xDEADBEAF` nonce derivation), and streams parsed JSON to the browser over `/ws/telemetry`.
 - **Motorsport Cockpit UI**:
   - 15-LED **Shift Light Strip** with green → amber → red progression and rev-limiter flash
   - Linear **Tachometer**, oversized **Gear Indicator**, **Suggested Gear** alert, and **KM/H / MPH** speedometer
@@ -22,13 +22,25 @@ A real-time, servable **Gran Turismo 7** motorsport telemetry dashboard built wi
 
 - **Node.js LTS** (`v26.15.1` recorded in `.nvmrc`)
 - **[nvm](https://github.com/nvm-sh/nvm)** (optional, recommended for automatic Node version switching)
-- A PS4 or PS5 running **Gran Turismo 7** on the same local network (default IP `192.168.1.172`)
+- A PS4 or PS5 running **Gran Turismo 7** on the same local network
 
 ---
 
 ## Installation
 
-### Quick Setup (recommended)
+### 1. Configure `.env`
+
+Copy `.env.example` to `.env` and set your PlayStation's local IP address:
+
+```bash
+cp .env.example .env
+```
+
+```env
+GT7_PS_IP=<your-playstation-ip>
+```
+
+### 2. Install Dependencies (recommended)
 
 ```bash
 ./bin/setup.sh
@@ -54,10 +66,10 @@ npm install
 ./bin/dev.sh
 ```
 
-Or with a custom PlayStation IP:
+Or override the PlayStation IP for a single run:
 
 ```bash
-./bin/dev.sh 192.168.1.172
+./bin/dev.sh <PS_IP>
 ```
 
 Or directly via npm:
@@ -74,10 +86,10 @@ Open **http://localhost:5173** in your browser (or use the LAN URL printed in th
 ./bin/serve.sh
 ```
 
-Or with a custom PlayStation IP:
+Or override the PlayStation IP for a single run:
 
 ```bash
-./bin/serve.sh 192.168.1.172
+./bin/serve.sh <PS_IP>
 ```
 
 Or directly via npm:
@@ -95,17 +107,17 @@ Open **http://localhost:4173** (or the LAN URL printed in the terminal).
 | Script | Description |
 | --- | --- |
 | `./bin/setup.sh` | Switches to the `.nvmrc` Node LTS version and installs dependencies. |
-| `./bin/dev.sh [PS_IP]` | Starts the Vite dev server + GT7 telemetry bridge on all network interfaces (`--host`). Defaults to `192.168.1.172`. |
-| `./bin/serve.sh [PS_IP]` | Type-checks, builds the production bundle, and serves it with the live GT7 telemetry bridge (`--host`). |
+| `./bin/dev.sh [PS_IP]` | Starts the Vite dev server + GT7 telemetry bridge on all network interfaces (`--host`). Reads `GT7_PS_IP` from `.env` unless overridden. |
+| `./bin/serve.sh [PS_IP]` | Type-checks, builds the production bundle, and serves it with the live GT7 telemetry bridge (`--host`). Reads `GT7_PS_IP` from `.env` unless overridden. |
 | `node bin/test-telemetry.mjs --self-test` | Runs an offline verification of the Salsa20 decryption and GT7 packet parser against a synthetic packet. |
-| `node bin/test-telemetry.mjs [PS_IP] [SECONDS]` | Sends live UDP heartbeats to the PlayStation and logs decoded telemetry packets in the terminal (default: `192.168.1.172` for 10 seconds). |
+| `node bin/test-telemetry.mjs [PS_IP] [SECONDS]` | Sends live UDP heartbeats to the PlayStation and logs decoded telemetry packets in the terminal (reads `GT7_PS_IP` from `.env`, 10s default). |
 
 ---
 
 ## Configuration & Networking
 
 - **Target PlayStation IP**:
-  - Defaults to `192.168.1.172`.
+  - Configured via `GT7_PS_IP` in `.env` (see `.env.example`).
   - Override via the `GT7_PS_IP` environment variable, as the first argument to `./bin/dev.sh` / `./bin/serve.sh`, or live in the dashboard header (**PS5 IP** button).
 - **UDP Ports**:
   - Outgoing heartbeat: UDP **`33739`** → PlayStation IP
