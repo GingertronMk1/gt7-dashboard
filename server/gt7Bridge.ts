@@ -25,7 +25,7 @@ export class Gt7TelemetryBridge {
   private started = false
 
   constructor(psIp = '') {
-    this.psIp = (process.env.GT7_PS_IP || psIp).trim()
+    this.psIp = (process.env.GT7_PS_IP ?? psIp).trim()
     if (!this.psIp) {
       this.lastError = 'GT7_PS_IP is not set. Add it to .env or configure it via the PS5 IP button.'
     }
@@ -36,7 +36,12 @@ export class Gt7TelemetryBridge {
 
       ws.on('message', (raw) => {
         try {
-          const parsed = JSON.parse(raw.toString()) as WsClientMessage
+          const text = Buffer.isBuffer(raw)
+            ? raw.toString('utf8')
+            : Array.isArray(raw)
+              ? Buffer.concat(raw).toString('utf8')
+              : Buffer.from(raw).toString('utf8')
+          const parsed = JSON.parse(text) as Partial<WsClientMessage>
           if (parsed.type === 'setTarget' && typeof parsed.psIp === 'string') {
             const trimmed = parsed.psIp.trim()
             if (/^(\d{1,3}\.){3}\d{1,3}$/.test(trimmed)) {
@@ -96,10 +101,14 @@ export class Gt7TelemetryBridge {
 
     sock.bind(RECEIVE_PORT, '0.0.0.0', () => {
       if (this.psIp) {
-        console.log(`[GT7 Telemetry] Listening on UDP :${RECEIVE_PORT}, sending heartbeats to ${this.psIp}:${SEND_PORT}`)
+        console.log(
+          `[GT7 Telemetry] Listening on UDP :${RECEIVE_PORT}, sending heartbeats to ${this.psIp}:${SEND_PORT}`,
+        )
         this.sendHeartbeat()
       } else {
-        console.warn(`[GT7 Telemetry] Listening on UDP :${RECEIVE_PORT}, but GT7_PS_IP is not set in .env`)
+        console.warn(
+          `[GT7 Telemetry] Listening on UDP :${RECEIVE_PORT}, but GT7_PS_IP is not set in .env`,
+        )
       }
     })
 
@@ -135,11 +144,18 @@ export class Gt7TelemetryBridge {
 
   private sendHeartbeat(): void {
     if (!this.socket || !this.psIp) return
-    this.socket.send(HEARTBEAT_PAYLOAD, 0, HEARTBEAT_PAYLOAD.length, SEND_PORT, this.psIp, (err) => {
-      if (err) {
-        this.lastError = `Heartbeat to ${this.psIp}:${SEND_PORT} failed: ${err.message}`
-      }
-    })
+    this.socket.send(
+      HEARTBEAT_PAYLOAD,
+      0,
+      HEARTBEAT_PAYLOAD.length,
+      SEND_PORT,
+      this.psIp,
+      (err) => {
+        if (err) {
+          this.lastError = `Heartbeat to ${this.psIp}:${SEND_PORT} failed: ${err.message}`
+        }
+      },
+    )
   }
 
   private getStatus(): BridgeStatus {

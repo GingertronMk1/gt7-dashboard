@@ -1,5 +1,10 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import type { BridgeStatus, Gt7Telemetry, WsClientMessage, WsServerMessage } from '../types/telemetry'
+import type {
+  BridgeStatus,
+  Gt7Telemetry,
+  WsClientMessage,
+  WsServerMessage,
+} from '../types/telemetry'
 
 export interface PedalSample {
   throttle: number
@@ -30,10 +35,38 @@ const DEFAULT_TELEMETRY: Gt7Telemetry = {
   oilTempC: 0,
   waterTempC: 0,
   tires: {
-    fl: { tempC: 25, radiusM: 0.33, wheelRps: 0, speedKmh: 0, slipRatio: 1, suspensionHeightM: 0.06 },
-    fr: { tempC: 25, radiusM: 0.33, wheelRps: 0, speedKmh: 0, slipRatio: 1, suspensionHeightM: 0.06 },
-    rl: { tempC: 25, radiusM: 0.33, wheelRps: 0, speedKmh: 0, slipRatio: 1, suspensionHeightM: 0.06 },
-    rr: { tempC: 25, radiusM: 0.33, wheelRps: 0, speedKmh: 0, slipRatio: 1, suspensionHeightM: 0.06 },
+    fl: {
+      tempC: 25,
+      radiusM: 0.33,
+      wheelRps: 0,
+      speedKmh: 0,
+      slipRatio: 1,
+      suspensionHeightM: 0.06,
+    },
+    fr: {
+      tempC: 25,
+      radiusM: 0.33,
+      wheelRps: 0,
+      speedKmh: 0,
+      slipRatio: 1,
+      suspensionHeightM: 0.06,
+    },
+    rl: {
+      tempC: 25,
+      radiusM: 0.33,
+      wheelRps: 0,
+      speedKmh: 0,
+      slipRatio: 1,
+      suspensionHeightM: 0.06,
+    },
+    rr: {
+      tempC: 25,
+      radiusM: 0.33,
+      wheelRps: 0,
+      speedKmh: 0,
+      slipRatio: 1,
+      suspensionHeightM: 0.06,
+    },
   },
   lapCount: 0,
   totalLaps: 0,
@@ -107,7 +140,7 @@ export function useGt7Telemetry() {
         const msg = JSON.parse(event.data as string) as WsServerMessage
         if (msg.type === 'status') {
           bridgeStatus.value = msg.data
-        } else if (msg.type === 'telemetry' && !demoMode.value) {
+        } else if (!demoMode.value) {
           telemetry.value = msg.data
           pushPedalSample(msg.data.throttle, msg.data.brake)
         }
@@ -129,7 +162,7 @@ export function useGt7Telemetry() {
   }
 
   function setTargetIp(psIp: string) {
-    if (ws && ws.readyState === WebSocket.OPEN) {
+    if (ws?.readyState === WebSocket.OPEN) {
       const msg: WsClientMessage = { type: 'setTarget', psIp }
       ws.send(JSON.stringify(msg))
     }
@@ -140,10 +173,10 @@ export function useGt7Telemetry() {
     const t = demoTick / 60 // seconds
     const cycle = t % 18 // 18-second simulated lap segment
 
-    let speedKmh = 85
-    let throttle = 0
-    let brake = 0
-    let gear = 2
+    let speedKmh: number
+    let throttle: number
+    let brake: number
+    let gear: number
     let suggestedGear = 15
 
     if (cycle < 11) {

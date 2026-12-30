@@ -49,7 +49,9 @@ function applyTargetIp() {
       <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
         <!-- Brand -->
         <div class="flex items-center gap-3">
-          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-red-600/20 border border-red-500/50 text-red-400">
+          <div
+            class="flex h-9 w-9 items-center justify-center rounded-xl bg-red-600/20 border border-red-500/50 text-red-400"
+          >
             <Gauge class="h-5 w-5" />
           </div>
           <div>
@@ -57,7 +59,9 @@ function applyTargetIp() {
               Gran Turismo 7 <span class="text-red-500">Telemetry</span>
             </h1>
             <p class="text-[11px] text-slate-400">
-              UDP {{ bridgeStatus.receivePort }} &larr; {{ bridgeStatus.psIp || 'Unconfigured' }}:{{ bridgeStatus.sendPort }}
+              UDP {{ bridgeStatus.receivePort }} &larr; {{ bridgeStatus.psIp || 'Unconfigured' }}:{{
+                bridgeStatus.sendPort
+              }}
             </p>
           </div>
         </div>
@@ -87,17 +91,17 @@ function applyTargetIp() {
               Live &middot; {{ bridgeStatus.packetsPerSec }} Hz
             </span>
             <span v-else-if="wsConnected">
-              {{ bridgeStatus.psIp ? `Waiting for GT7 (${bridgeStatus.psIp})` : 'Set GT7_PS_IP in .env' }}
+              {{
+                bridgeStatus.psIp
+                  ? `Waiting for GT7 (${bridgeStatus.psIp})`
+                  : 'Set GT7_PS_IP in .env'
+              }}
             </span>
             <span v-else>Bridge Offline</span>
           </div>
 
           <!-- PS5 IP Editor -->
-          <form
-            v-if="editingIp"
-            class="flex items-center gap-1.5"
-            @submit.prevent="applyTargetIp"
-          >
+          <form v-if="editingIp" class="flex items-center gap-1.5" @submit.prevent="applyTargetIp">
             <input
               v-model="ipInput"
               type="text"

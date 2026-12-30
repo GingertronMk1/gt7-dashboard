@@ -35,7 +35,9 @@ const brakePath = computed(() => buildPolyline((s) => s.brake))
     <!-- Vertical Bars -->
     <div class="grid grid-cols-3 gap-3">
       <div class="flex flex-col items-center gap-1.5">
-        <div class="h-28 w-full rounded-lg bg-slate-900/90 border border-slate-800 p-1 flex items-end">
+        <div
+          class="h-28 w-full rounded-lg bg-slate-900/90 border border-slate-800 p-1 flex items-end"
+        >
           <div
             class="w-full rounded bg-sky-400 transition-[height] duration-75"
             :style="{ height: `${Math.min(100, Math.max(0, clutch))}%` }"
@@ -46,7 +48,9 @@ const brakePath = computed(() => buildPolyline((s) => s.brake))
       </div>
 
       <div class="flex flex-col items-center gap-1.5">
-        <div class="h-28 w-full rounded-lg bg-slate-900/90 border border-slate-800 p-1 flex items-end">
+        <div
+          class="h-28 w-full rounded-lg bg-slate-900/90 border border-slate-800 p-1 flex items-end"
+        >
           <div
             class="w-full rounded bg-red-500 transition-[height] duration-75"
             :style="{ height: `${Math.min(100, Math.max(0, brake))}%` }"
@@ -57,13 +61,17 @@ const brakePath = computed(() => buildPolyline((s) => s.brake))
       </div>
 
       <div class="flex flex-col items-center gap-1.5">
-        <div class="h-28 w-full rounded-lg bg-slate-900/90 border border-slate-800 p-1 flex items-end">
+        <div
+          class="h-28 w-full rounded-lg bg-slate-900/90 border border-slate-800 p-1 flex items-end"
+        >
           <div
             class="w-full rounded bg-emerald-400 transition-[height] duration-75"
             :style="{ height: `${Math.min(100, Math.max(0, throttle))}%` }"
           />
         </div>
-        <span class="text-xs font-bold tabular-nums text-emerald-400">{{ Math.round(throttle) }}%</span>
+        <span class="text-xs font-bold tabular-nums text-emerald-400"
+          >{{ Math.round(throttle) }}%</span
+        >
         <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">THR</span>
       </div>
     </div>
@@ -71,7 +79,14 @@ const brakePath = computed(() => buildPolyline((s) => s.brake))
     <!-- Rolling Telemetry Trace -->
     <div class="rounded-xl bg-slate-950/80 border border-slate-800/80 p-2">
       <svg viewBox="0 0 200 80" class="w-full h-20 overflow-visible" preserveAspectRatio="none">
-        <line x1="0" y1="40" x2="200" y2="40" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 3" />
+        <line
+          x1="0"
+          y1="40"
+          x2="200"
+          y2="40"
+          stroke="rgba(148,163,184,0.12)"
+          stroke-dasharray="3 3"
+        />
         <polyline
           fill="none"
           stroke="#ef4444"

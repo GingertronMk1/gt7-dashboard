@@ -18,7 +18,7 @@ function slipLabel(tire: TireData): { text: string; cls: string } | null {
   return null
 }
 
-const corners: Array<{ key: keyof Gt7Telemetry['tires']; label: string }> = [
+const corners: { key: keyof Gt7Telemetry['tires']; label: string }[] = [
   { key: 'fl', label: 'FL' },
   { key: 'fr', label: 'FR' },
   { key: 'rl', label: 'RL' },
@@ -29,7 +29,9 @@ const corners: Array<{ key: keyof Gt7Telemetry['tires']; label: string }> = [
 <template>
   <div class="dash-panel rounded-2xl p-4 space-y-3">
     <div class="flex items-center justify-between">
-      <h2 class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Tire Telemetry</h2>
+      <h2 class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+        Tire Telemetry
+      </h2>
       <span class="text-[11px] text-slate-500">Surface °C</span>
     </div>
 

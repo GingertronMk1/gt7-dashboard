@@ -25,8 +25,8 @@ export function gt7TelemetryPlugin(options: Gt7PluginOptions = {}): Plugin {
       const bridge = new Gt7TelemetryBridge(psIp)
       bridge.start()
 
-      server.httpServer?.on('upgrade', bridge.handleUpgrade)
-      server.httpServer?.on('close', () => {
+      server.httpServer.on('upgrade', bridge.handleUpgrade)
+      server.httpServer.on('close', () => {
         bridge.stop()
       })
     },

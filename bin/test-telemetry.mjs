@@ -75,7 +75,9 @@ try {
 
 const psIp = args[0] || process.env.GT7_PS_IP || ''
 if (!psIp) {
-  console.error('✗ PlayStation IP not configured. Set GT7_PS_IP in .env or pass it as the first argument.')
+  console.error(
+    '✗ PlayStation IP not configured. Set GT7_PS_IP in .env or pass it as the first argument.',
+  )
   process.exit(1)
 }
 const durationSec = Number(args[1] || 10)
@@ -104,7 +106,9 @@ sock.on('message', (msg) => {
 })
 
 sock.bind(RECEIVE_PORT, '0.0.0.0', () => {
-  console.log(`→ Listening on UDP :${RECEIVE_PORT} for ${durationSec}s (heartbeating ${psIp}:${SEND_PORT})...`)
+  console.log(
+    `→ Listening on UDP :${RECEIVE_PORT} for ${durationSec}s (heartbeating ${psIp}:${SEND_PORT})...`,
+  )
   const sendBeat = () => sock.send(Buffer.from('A'), 0, 1, SEND_PORT, psIp)
   sendBeat()
   const interval = setInterval(sendBeat, 1000)

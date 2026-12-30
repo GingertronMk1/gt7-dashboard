@@ -93,7 +93,8 @@ export function parseGt7Packet(buf: Buffer): Gt7Telemetry {
   const bodyHeightM = buf.readFloatLE(0x38)
   const carCode = buf.readInt32LE(0x124)
 
-  const fuelPercent = fuelCapacity > 0 ? Math.min(100, Math.max(0, (fuelLevel / fuelCapacity) * 100)) : 0
+  const fuelPercent =
+    fuelCapacity > 0 ? Math.min(100, Math.max(0, (fuelLevel / fuelCapacity) * 100)) : 0
 
   return {
     timestamp: Date.now(),

@@ -27,7 +27,9 @@ const lastDelta = computed(() => {
 <template>
   <div class="dash-panel rounded-2xl p-4 space-y-3">
     <div class="flex items-center justify-between">
-      <h2 class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Session &amp; Timing</h2>
+      <h2 class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+        Session &amp; Timing
+      </h2>
       <span v-if="telemetry.carCode > 0" class="text-[11px] font-mono text-slate-500">
         CAR #{{ telemetry.carCode }}
       </span>
@@ -35,7 +37,9 @@ const lastDelta = computed(() => {
 
     <div class="grid grid-cols-2 gap-2.5">
       <div class="rounded-xl bg-slate-950/70 border border-slate-800/80 p-3">
-        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Position</div>
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          Position
+        </div>
         <div class="mt-1 text-2xl font-black tabular-nums text-white">
           <template v-if="telemetry.racePosition > 0">
             P{{ telemetry.racePosition }}
@@ -60,14 +64,18 @@ const lastDelta = computed(() => {
     </div>
 
     <div class="space-y-2 pt-1">
-      <div class="flex items-center justify-between rounded-lg bg-slate-950/70 border border-slate-800/80 px-3 py-2">
+      <div
+        class="flex items-center justify-between rounded-lg bg-slate-950/70 border border-slate-800/80 px-3 py-2"
+      >
         <span class="text-xs font-medium text-slate-400">Best Lap</span>
         <span class="font-mono text-sm font-bold tabular-nums text-fuchsia-400">
           {{ formatLapTime(telemetry.bestLapMs) }}
         </span>
       </div>
 
-      <div class="flex items-center justify-between rounded-lg bg-slate-950/70 border border-slate-800/80 px-3 py-2">
+      <div
+        class="flex items-center justify-between rounded-lg bg-slate-950/70 border border-slate-800/80 px-3 py-2"
+      >
         <span class="text-xs font-medium text-slate-400">Last Lap</span>
         <div class="flex items-center gap-2">
           <span class="font-mono text-sm font-bold tabular-nums text-slate-100">

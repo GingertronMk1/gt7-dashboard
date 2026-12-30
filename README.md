@@ -104,13 +104,13 @@ Open **http://localhost:4173** (or the LAN URL printed in the terminal).
 
 ## Utility Scripts (`/bin`)
 
-| Script | Description |
-| --- | --- |
-| `./bin/setup.sh` | Switches to the `.nvmrc` Node LTS version and installs dependencies. |
-| `./bin/dev.sh [PS_IP]` | Starts the Vite dev server + GT7 telemetry bridge on all network interfaces (`--host`). Reads `GT7_PS_IP` from `.env` unless overridden. |
-| `./bin/serve.sh [PS_IP]` | Type-checks, builds the production bundle, and serves it with the live GT7 telemetry bridge (`--host`). Reads `GT7_PS_IP` from `.env` unless overridden. |
-| `node bin/test-telemetry.mjs --self-test` | Runs an offline verification of the Salsa20 decryption and GT7 packet parser against a synthetic packet. |
-| `node bin/test-telemetry.mjs [PS_IP] [SECONDS]` | Sends live UDP heartbeats to the PlayStation and logs decoded telemetry packets in the terminal (reads `GT7_PS_IP` from `.env`, 10s default). |
+| Script                                          | Description                                                                                                                                              |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `./bin/setup.sh`                                | Switches to the `.nvmrc` Node LTS version and installs dependencies.                                                                                     |
+| `./bin/dev.sh [PS_IP]`                          | Starts the Vite dev server + GT7 telemetry bridge on all network interfaces (`--host`). Reads `GT7_PS_IP` from `.env` unless overridden.                 |
+| `./bin/serve.sh [PS_IP]`                        | Type-checks, builds the production bundle, and serves it with the live GT7 telemetry bridge (`--host`). Reads `GT7_PS_IP` from `.env` unless overridden. |
+| `node bin/test-telemetry.mjs --self-test`       | Runs an offline verification of the Salsa20 decryption and GT7 packet parser against a synthetic packet.                                                 |
+| `node bin/test-telemetry.mjs [PS_IP] [SECONDS]` | Sends live UDP heartbeats to the PlayStation and logs decoded telemetry packets in the terminal (reads `GT7_PS_IP` from `.env`, 10s default).            |
 
 ---
 

@@ -17,7 +17,9 @@ const boostPercent = computed(() => {
 <template>
   <div class="dash-panel rounded-2xl p-4 space-y-4">
     <div class="flex items-center justify-between">
-      <h2 class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Engine &amp; Fuel</h2>
+      <h2 class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+        Engine &amp; Fuel
+      </h2>
       <span
         v-if="telemetry.flags.hasTurbo"
         class="rounded bg-sky-500/15 border border-sky-500/40 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-300"
@@ -43,7 +45,9 @@ const boostPercent = computed(() => {
       <div class="h-2.5 w-full rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
         <div
           class="h-full rounded-full transition-[width] duration-150"
-          :class="fuelLow ? 'bg-red-500' : telemetry.fuelPercent < 30 ? 'bg-amber-400' : 'bg-emerald-400'"
+          :class="
+            fuelLow ? 'bg-red-500' : telemetry.fuelPercent < 30 ? 'bg-amber-400' : 'bg-emerald-400'
+          "
           :style="{ width: `${telemetry.fuelPercent}%` }"
         />
       </div>

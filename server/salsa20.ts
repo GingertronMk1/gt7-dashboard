@@ -8,22 +8,22 @@ function rotl32(v: number, c: number): number {
 }
 
 function salsa20Block(input: Uint32Array, output: Uint8Array): void {
-  let x0 = input[0] ?? 0
-  let x1 = input[1] ?? 0
-  let x2 = input[2] ?? 0
-  let x3 = input[3] ?? 0
-  let x4 = input[4] ?? 0
-  let x5 = input[5] ?? 0
-  let x6 = input[6] ?? 0
-  let x7 = input[7] ?? 0
-  let x8 = input[8] ?? 0
-  let x9 = input[9] ?? 0
-  let x10 = input[10] ?? 0
-  let x11 = input[11] ?? 0
-  let x12 = input[12] ?? 0
-  let x13 = input[13] ?? 0
-  let x14 = input[14] ?? 0
-  let x15 = input[15] ?? 0
+  let x0 = input[0]
+  let x1 = input[1]
+  let x2 = input[2]
+  let x3 = input[3]
+  let x4 = input[4]
+  let x5 = input[5]
+  let x6 = input[6]
+  let x7 = input[7]
+  let x8 = input[8]
+  let x9 = input[9]
+  let x10 = input[10]
+  let x11 = input[11]
+  let x12 = input[12]
+  let x13 = input[13]
+  let x14 = input[14]
+  let x15 = input[15]
 
   for (let i = 0; i < 10; i++) {
     // Column round
@@ -70,22 +70,22 @@ function salsa20Block(input: Uint32Array, output: Uint8Array): void {
   }
 
   const words = [
-    (x0 + (input[0] ?? 0)) >>> 0,
-    (x1 + (input[1] ?? 0)) >>> 0,
-    (x2 + (input[2] ?? 0)) >>> 0,
-    (x3 + (input[3] ?? 0)) >>> 0,
-    (x4 + (input[4] ?? 0)) >>> 0,
-    (x5 + (input[5] ?? 0)) >>> 0,
-    (x6 + (input[6] ?? 0)) >>> 0,
-    (x7 + (input[7] ?? 0)) >>> 0,
-    (x8 + (input[8] ?? 0)) >>> 0,
-    (x9 + (input[9] ?? 0)) >>> 0,
-    (x10 + (input[10] ?? 0)) >>> 0,
-    (x11 + (input[11] ?? 0)) >>> 0,
-    (x12 + (input[12] ?? 0)) >>> 0,
-    (x13 + (input[13] ?? 0)) >>> 0,
-    (x14 + (input[14] ?? 0)) >>> 0,
-    (x15 + (input[15] ?? 0)) >>> 0,
+    (x0 + input[0]) >>> 0,
+    (x1 + input[1]) >>> 0,
+    (x2 + input[2]) >>> 0,
+    (x3 + input[3]) >>> 0,
+    (x4 + input[4]) >>> 0,
+    (x5 + input[5]) >>> 0,
+    (x6 + input[6]) >>> 0,
+    (x7 + input[7]) >>> 0,
+    (x8 + input[8]) >>> 0,
+    (x9 + input[9]) >>> 0,
+    (x10 + input[10]) >>> 0,
+    (x11 + input[11]) >>> 0,
+    (x12 + input[12]) >>> 0,
+    (x13 + input[13]) >>> 0,
+    (x14 + input[14]) >>> 0,
+    (x15 + input[15]) >>> 0,
   ]
 
   for (let i = 0; i < 16; i++) {
@@ -144,9 +144,9 @@ export function salsa20Xor(data: Uint8Array, key: Uint8Array, nonce: Uint8Array)
     }
 
     // Increment 64-bit counter
-    state[8] = ((state[8] ?? 0) + 1) >>> 0
+    state[8] = (state[8] + 1) >>> 0
     if (state[8] === 0) {
-      state[9] = ((state[9] ?? 0) + 1) >>> 0
+      state[9] = (state[9] + 1) >>> 0
     }
   }
 

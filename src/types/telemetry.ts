@@ -74,10 +74,9 @@ export interface BridgeStatus {
 }
 
 export type WsServerMessage =
-  | { type: 'telemetry'; data: Gt7Telemetry }
-  | { type: 'status'; data: BridgeStatus }
+  { type: 'telemetry'; data: Gt7Telemetry } | { type: 'status'; data: BridgeStatus }
 
-export type WsClientMessage = {
+export interface WsClientMessage {
   type: 'setTarget'
   psIp: string
 }

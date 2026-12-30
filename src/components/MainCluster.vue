@@ -54,14 +54,18 @@ const ticks = computed(() => {
     <!-- Linear Motorsport Tachometer -->
     <div class="space-y-2">
       <div class="flex items-baseline justify-between">
-        <span class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Engine RPM</span>
+        <span class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400"
+          >Engine RPM</span
+        >
         <span class="text-lg font-bold tabular-nums text-slate-100">
           {{ Math.round(telemetry.rpm).toLocaleString() }}
           <span class="text-xs font-medium text-slate-400">RPM</span>
         </span>
       </div>
 
-      <div class="relative h-7 w-full rounded-lg bg-slate-900/90 border border-slate-800 overflow-hidden">
+      <div
+        class="relative h-7 w-full rounded-lg bg-slate-900/90 border border-slate-800 overflow-hidden"
+      >
         <!-- Redline zone backdrop -->
         <div
           class="absolute inset-y-0 right-0 bg-red-500/15 border-l border-red-500/50"
@@ -83,8 +87,12 @@ const ticks = computed(() => {
     <!-- Center Gear + Speed Hero -->
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center py-2">
       <!-- Gear Box -->
-      <div class="relative flex flex-col items-center justify-center rounded-2xl bg-slate-950/70 border border-slate-800/80 py-5 px-4">
-        <span class="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400 mb-1">Gear</span>
+      <div
+        class="relative flex flex-col items-center justify-center rounded-2xl bg-slate-950/70 border border-slate-800/80 py-5 px-4"
+      >
+        <span class="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400 mb-1"
+          >Gear</span
+        >
         <div class="flex items-baseline gap-3">
           <span
             class="text-8xl font-black leading-none tabular-nums tracking-tight"
@@ -110,8 +118,12 @@ const ticks = computed(() => {
       </div>
 
       <!-- Speed Box -->
-      <div class="flex flex-col items-center justify-center rounded-2xl bg-slate-950/70 border border-slate-800/80 py-5 px-4">
-        <span class="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400 mb-1">Speed</span>
+      <div
+        class="flex flex-col items-center justify-center rounded-2xl bg-slate-950/70 border border-slate-800/80 py-5 px-4"
+      >
+        <span class="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400 mb-1"
+          >Speed</span
+        >
         <span class="text-7xl font-black leading-none tabular-nums tracking-tight text-white">
           {{ displaySpeed }}
         </span>

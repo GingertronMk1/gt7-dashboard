@@ -7,11 +7,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   return {
-    plugins: [
-      vue(),
-      tailwindcss(),
-      gt7TelemetryPlugin({ psIp: env.GT7_PS_IP ?? '' }),
-    ],
+    plugins: [vue(), tailwindcss(), gt7TelemetryPlugin({ psIp: env.GT7_PS_IP })],
     server: {
       host: true,
       port: 5173,
