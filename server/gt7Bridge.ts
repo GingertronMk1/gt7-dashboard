@@ -66,9 +66,11 @@ export class Gt7TelemetryBridge {
             if (/^(\d{1,3}\.){3}\d{1,3}$/.test(trimmed)) {
               this.psIp = trimmed
               this.lastError = null
-              this.debugLogger.log('ws', 'Updated target PlayStation IP', { psIp: trimmed })
+              serverConsole.info('ws', 'Updated target PlayStation IP', { psIp: trimmed })
               this.sendHeartbeat()
               this.broadcast({ type: 'status', data: this.getStatus() })
+            } else {
+              serverConsole.warn('ws', 'Ignored invalid target PlayStation IP', { psIp: trimmed })
             }
           } else if (parsed.type === 'setDebugLogging' && typeof parsed.enabled === 'boolean') {
             this.debugLogger.setEnabled(parsed.enabled, parsed.sampleInterval)

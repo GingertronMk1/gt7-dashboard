@@ -83,13 +83,13 @@ export class TelemetryDebugLogger {
         const fileName = `telemetry-debug-${formatFileTimestamp(new Date())}.jsonl`
         this.logFilePath = path.join(this.logDir, fileName)
       }
-      this.log(
-        'logger',
+      serverConsole.info(
+        'debug-logger',
         `Debug logging enabled (1/${this.sampleInterval} packets -> ${this.logFilePath ?? 'unconfigured'})`,
       )
     } else if (!enabled && this.enabled) {
-      this.log(
-        'logger',
+      serverConsole.info(
+        'debug-logger',
         `Debug logging disabled (recorded ${this.recordedCount} samples from ${this.receivedCount} packets)`,
       )
       this.enabled = false
