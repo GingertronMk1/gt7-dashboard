@@ -1,9 +1,11 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import { useTelemetryStore } from '../stores/telemetry'
 import type { Gt7Telemetry, WsClientMessage, WsServerMessage } from '../types/telemetry'
+import { registerDebugTransport, useDebugLogging } from './useDebugLogging'
 
 export function useGt7Telemetry() {
   const store = useTelemetryStore()
+  const { logDebug, recordTelemetryInput, syncDebugStateWithBridge } = useDebugLogging()
 
   let ws: WebSocket | null = null
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null
@@ -11,47 +13,74 @@ export function useGt7Telemetry() {
   let demoTick = 0
   let destroyed = false
 
+  function sendWsMessage(msg: WsClientMessage): boolean {
+    if (ws?.readyState !== WebSocket.OPEN) {
+      return false
+    }
+    ws.send(JSON.stringify(msg))
+    return true
+  }
+
   function connectWs() {
     if (destroyed) return
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const url = `${protocol}//${window.location.host}/ws/telemetry`
 
+    logDebug('ws', 'Connecting to telemetry bridge', { url })
     ws = new WebSocket(url)
 
     ws.onopen = () => {
       store.setWsConnected(true)
+      logDebug('ws', 'Connected to telemetry bridge', { url })
+      syncDebugStateWithBridge()
     }
 
     ws.onmessage = (event) => {
       try {
         const msg = JSON.parse(event.data as string) as WsServerMessage
         if (msg.type === 'status') {
+          const prevConnected = store.bridgeStatus.connected
+          const prevError = store.bridgeStatus.error
           store.setBridgeStatus(msg.data)
+          if (msg.data.connected !== prevConnected || msg.data.error !== prevError) {
+            logDebug('bridge', 'Bridge status changed', {
+              connected: msg.data.connected,
+              psIp: msg.data.psIp,
+              packetsPerSec: msg.data.packetsPerSec,
+              error: msg.data.error,
+              debugLogging: msg.data.debugLogging,
+            })
+          }
         } else if (!store.demoMode) {
           store.setTelemetry(msg.data)
+          recordTelemetryInput(msg.data, 'live')
         }
-      } catch {
-        // Ignore malformed packets
+      } catch (err: unknown) {
+        logDebug('ws', 'Ignored malformed telemetry message', {
+          error: err instanceof Error ? err.message : String(err),
+        })
       }
     }
 
     ws.onclose = () => {
       store.setWsConnected(false)
+      logDebug('ws', 'Disconnected from telemetry bridge', {
+        reconnectInMs: destroyed ? null : 1500,
+      })
       if (!destroyed) {
         reconnectTimer = setTimeout(connectWs, 1500)
       }
     }
 
     ws.onerror = () => {
+      logDebug('ws', 'WebSocket error encountered; closing socket')
       ws?.close()
     }
   }
 
   function setTargetIp(psIp: string) {
-    if (ws?.readyState === WebSocket.OPEN) {
-      const msg: WsClientMessage = { type: 'setTarget', psIp }
-      ws.send(JSON.stringify(msg))
-    }
+    const sent = sendWsMessage({ type: 'setTarget', psIp })
+    logDebug('ws', 'Requested target PlayStation IP update', { psIp, sent })
   }
 
   function generateDemoFrame(): Gt7Telemetry {
@@ -269,9 +298,12 @@ export function useGt7Telemetry() {
   function toggleDemoMode() {
     const nextEnabled = !store.demoMode
     store.setDemoMode(nextEnabled)
+    logDebug('demo', nextEnabled ? 'Started 60 Hz demo simulation' : 'Stopped demo simulation')
     if (nextEnabled) {
       demoTimer = setInterval(() => {
-        store.setTelemetry(generateDemoFrame())
+        const frame = generateDemoFrame()
+        store.setTelemetry(frame)
+        recordTelemetryInput(frame, 'demo')
       }, 1000 / 60)
     } else if (demoTimer) {
       clearInterval(demoTimer)
@@ -281,11 +313,13 @@ export function useGt7Telemetry() {
   }
 
   onMounted(() => {
+    registerDebugTransport(sendWsMessage)
     connectWs()
   })
 
   onBeforeUnmount(() => {
     destroyed = true
+    registerDebugTransport(null)
     if (reconnectTimer) clearTimeout(reconnectTimer)
     if (demoTimer) clearInterval(demoTimer)
     ws?.close()

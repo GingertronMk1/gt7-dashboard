@@ -14,6 +14,7 @@ A real-time, servable **Gran Turismo 7** motorsport telemetry dashboard built wi
   - **Session & Timing** (Race position, Lap counter, Best lap, Last lap, Delta, Car ID)
   - **Live Flag Indicators** (`TCS`, `ASM`, `REV`, `H-BRK`, `LIGHTS`/`HIGH`, `TRACK`/`PAUSED`)
 - **Runtime IP Configuration**: Update the PlayStation IP directly in the top bar without restarting the server.
+- **Debug Logging & Telemetry Recording**: Toggle **Debug Log** in the header (or set `GT7_DEBUG=1` in `.env`) to enable verbose client/server debug logs and append every 600th telemetry packet (1 per 10 seconds at 60 Hz) as JSONL to `logs/telemetry-debug-<timestamp>.jsonl`.
 - **Built-in Demo Mode**: Toggle **Demo Mode** in the header to test the full 60 Hz dashboard without a PlayStation actively running a race.
 
 ---
@@ -132,31 +133,44 @@ Open **http://localhost:4173** (or the LAN URL printed in the terminal).
 
 ```text
 gt7-dashboard/
+├── AGENTS.md                  # Project AI rules (directory README policy)
+├── .github/workflows/ci.yml   # GitHub Actions CI (format, lint, test, build)
 ├── bin/
 │   ├── dev.sh                 # Start dev server + telemetry bridge
 │   ├── serve.sh               # Build & serve production app + telemetry bridge
 │   ├── setup.sh               # Switch Node LTS (.nvmrc) & install deps
 │   └── test-telemetry.mjs     # Offline self-test & live UDP packet sniffer
 ├── server/
+│   ├── console.ts             # Standardized server-side console output utility
+│   ├── debugLogger.ts         # Debug logger & 1-in-600 JSONL telemetry recorder
 │   ├── gt7Bridge.ts           # UDP heartbeat/receiver + WebSocket broadcaster
-│   ├── gt7Parser.ts           # Binary GT7 Packet A (296-byte) parser
+│   ├── gt7Parser.ts           # Binary GT7 Packet A/B/~ parser
 │   ├── salsa20.ts             # Pure-TypeScript Salsa20 stream cipher
 │   └── vitePlugin.ts          # Vite dev & preview server integration
 ├── src/
 │   ├── components/
-│   │   ├── EngineVitals.vue   # Fuel, turbo boost, oil & water vitals
-│   │   ├── MainCluster.vue    # RPM bar, gear, suggested gear, speed & flags
-│   │   ├── PedalInputs.vue    # Throttle/brake/clutch bars & rolling SVG trace
-│   │   ├── ShiftLights.vue    # 15-LED shift light bar
-│   │   ├── TimingPanel.vue    # Position, lap count, best/last lap & delta
-│   │   └── TireMonitor.vue    # 4-corner tire temps & wheel slip alerts
+│   │   ├── EngineVitals.vue       # Fuel, turbo boost, oil & water vitals
+│   │   ├── MainCluster.vue        # RPM bar, gear, suggested gear, speed & flags
+│   │   ├── PedalInputs.vue        # Throttle/brake/clutch bars & rolling SVG trace
+│   │   ├── ShiftLights.vue        # 15-LED shift light bar
+│   │   ├── TelemetryClock.vue     # In-game time-of-day clock
+│   │   ├── TelemetryJsonPanel.vue # Dev-only raw telemetry JSON readout
+│   │   ├── TimingPanel.vue        # Position, lap count, best/last lap & delta
+│   │   └── TireMonitor.vue        # 4-corner tire temps, suspension & wheel slip
 │   ├── composables/
+│   │   ├── useDebugLogging.ts # Debug logging toggle, console logs & 1/600 sampling
 │   │   └── useGt7Telemetry.ts # WebSocket client, auto-reconnect & Demo Mode
+│   ├── stores/
+│   │   └── telemetry.ts       # Pinia telemetry & bridge status store
 │   ├── types/
 │   │   └── telemetry.ts       # Shared TypeScript telemetry & status interfaces
 │   ├── App.vue
 │   ├── main.ts
 │   └── style.css
+├── tests/
+│   ├── debugLogger.test.ts    # Unit tests for 1-in-600 telemetry debug logger
+│   ├── serverConsole.test.ts  # Unit tests for standardized server console output
+│   └── telemetry.test.ts      # Unit tests for Salsa20 decryption & packet parser
 ├── .nvmrc                     # Pinned Node LTS version
 ├── package.json
 └── vite.config.ts

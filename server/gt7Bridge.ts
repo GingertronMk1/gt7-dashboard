@@ -3,6 +3,8 @@ import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { WebSocketServer, WebSocket } from 'ws'
 import type { BridgeStatus, WsClientMessage, WsServerMessage } from '../src/types/telemetry.ts'
+import { serverConsole } from './console.ts'
+import { TelemetryDebugLogger } from './debugLogger.ts'
 import { parseGt7Packet } from './gt7Parser.ts'
 import { decryptGt7Packet } from './salsa20.ts'
 
@@ -25,16 +27,31 @@ export class Gt7TelemetryBridge {
   private lastPacketAt: number | null = null
   private lastError: string | null = null
   private started = false
+  private debugLogger: TelemetryDebugLogger
 
   constructor(psIp = '') {
     this.psIp = (process.env.GT7_PS_IP ?? psIp).trim()
+    const envDebug = process.env.GT7_DEBUG?.trim().toLowerCase()
+    const debugInitiallyEnabled = envDebug === '1' || envDebug === 'true'
+    this.debugLogger = new TelemetryDebugLogger({
+      enabled: debugInitiallyEnabled,
+      onWriteError: (message) => {
+        this.lastError = `Debug log write failed: ${message}`
+        this.broadcast({ type: 'status', data: this.getStatus() })
+      },
+    })
     if (!this.psIp) {
       this.lastError = 'GT7_PS_IP is not set. Add it to .env or configure it via the PS5 IP button.'
     }
     this.wss = new WebSocketServer({ noServer: true })
 
     this.wss.on('connection', (ws) => {
+      this.debugLogger.log('ws', 'Client connected', { clients: this.wss.clients.size })
       this.sendToClient(ws, { type: 'status', data: this.getStatus() })
+
+      ws.on('close', () => {
+        this.debugLogger.log('ws', 'Client disconnected', { clients: this.wss.clients.size })
+      })
 
       ws.on('message', (raw) => {
         try {
@@ -49,12 +66,23 @@ export class Gt7TelemetryBridge {
             if (/^(\d{1,3}\.){3}\d{1,3}$/.test(trimmed)) {
               this.psIp = trimmed
               this.lastError = null
+              this.debugLogger.log('ws', 'Updated target PlayStation IP', { psIp: trimmed })
               this.sendHeartbeat()
               this.broadcast({ type: 'status', data: this.getStatus() })
             }
+          } else if (parsed.type === 'setDebugLogging' && typeof parsed.enabled === 'boolean') {
+            this.debugLogger.setEnabled(parsed.enabled, parsed.sampleInterval)
+            this.broadcast({ type: 'status', data: this.getStatus() })
+          } else if (parsed.type === 'logTelemetrySample' && parsed.data) {
+            const source = parsed.source === 'live' ? 'live' : 'demo'
+            if (this.debugLogger.recordExternalSample(parsed.data, source)) {
+              this.broadcast({ type: 'status', data: this.getStatus() })
+            }
           }
-        } catch {
-          // Ignore malformed client messages
+        } catch (err: unknown) {
+          this.debugLogger.log('ws', 'Ignored malformed client message', {
+            error: err instanceof Error ? err.message : String(err),
+          })
         }
       })
     })
@@ -79,13 +107,16 @@ export class Gt7TelemetryBridge {
 
     sock.on('error', (err) => {
       this.lastError = err.message
-      console.error(`[GT7 Telemetry] UDP socket error: ${err.message}`)
+      serverConsole.error('udp', 'UDP socket error', { error: err.message })
       this.broadcast({ type: 'status', data: this.getStatus() })
     })
 
     sock.on('message', (msg) => {
       const decrypted = decryptGt7Packet(msg)
-      if (!decrypted) return
+      if (!decrypted) {
+        this.debugLogger.log('udp', 'Dropped undecryptable packet', { bytes: msg.length })
+        return
+      }
 
       const telemetry = parseGt7Packet(decrypted)
       this.lastPacketAt = telemetry.timestamp
@@ -98,18 +129,24 @@ export class Gt7TelemetryBridge {
         this.sendHeartbeat()
       }
 
+      const recorded = this.debugLogger.handlePacket(telemetry, 'live')
       this.broadcast({ type: 'telemetry', data: telemetry })
+      if (recorded) {
+        this.broadcast({ type: 'status', data: this.getStatus() })
+      }
     })
 
     sock.bind(RECEIVE_PORT, '0.0.0.0', () => {
       if (this.psIp) {
-        console.log(
-          `[GT7 Telemetry] Listening on UDP :${RECEIVE_PORT}, sending heartbeats to ${this.psIp}:${SEND_PORT}`,
+        serverConsole.info(
+          'udp',
+          `Listening on UDP :${RECEIVE_PORT}, sending heartbeats to ${this.psIp}:${SEND_PORT}`,
         )
         this.sendHeartbeat()
       } else {
-        console.warn(
-          `[GT7 Telemetry] Listening on UDP :${RECEIVE_PORT}, but GT7_PS_IP is not set in .env`,
+        serverConsole.warn(
+          'udp',
+          `Listening on UDP :${RECEIVE_PORT}, but GT7_PS_IP is not set in .env`,
         )
       }
     })
@@ -141,6 +178,8 @@ export class Gt7TelemetryBridge {
       this.socket.close()
       this.socket = null
     }
+    this.debugLogger.log('bridge', 'Stopping GT7 telemetry bridge')
+    void this.debugLogger.flush()
     this.wss.close()
   }
 
@@ -155,6 +194,11 @@ export class Gt7TelemetryBridge {
       (err) => {
         if (err) {
           this.lastError = `Heartbeat to ${this.psIp}:${SEND_PORT} failed: ${err.message}`
+          this.debugLogger.log('udp', 'Heartbeat send failed', {
+            psIp: this.psIp,
+            port: SEND_PORT,
+            error: err.message,
+          })
         }
       },
     )
@@ -170,6 +214,7 @@ export class Gt7TelemetryBridge {
       packetsPerSec: this.packetsPerSec,
       lastPacketAt: this.lastPacketAt,
       error: this.lastError,
+      debugLogging: this.debugLogger.getStatus(),
     }
   }
 
