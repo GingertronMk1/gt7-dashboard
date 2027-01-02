@@ -1,7 +1,17 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { Activity, Gauge, Play, Radio, Settings2, Square, Wifi, WifiOff } from 'lucide-vue-next'
+import {
+  Activity,
+  Bug,
+  Gauge,
+  Play,
+  Radio,
+  Settings2,
+  Square,
+  Wifi,
+  WifiOff,
+} from 'lucide-vue-next'
 import EngineVitals from './components/EngineVitals.vue'
 import MainCluster from './components/MainCluster.vue'
 import PedalInputs from './components/PedalInputs.vue'
@@ -10,6 +20,7 @@ import TelemetryClock from './components/TelemetryClock.vue'
 import TelemetryJsonPanel from './components/TelemetryJsonPanel.vue'
 import TimingPanel from './components/TimingPanel.vue'
 import TireMonitor from './components/TireMonitor.vue'
+import { useDebugLogging } from './composables/useDebugLogging'
 import { useGt7Telemetry } from './composables/useGt7Telemetry'
 import { useTelemetryStore } from './stores/telemetry'
 
@@ -17,6 +28,7 @@ const isDev = import.meta.env.DEV
 const telemetryStore = useTelemetryStore()
 const { bridgeStatus, wsConnected, demoMode, unit } = storeToRefs(telemetryStore)
 const { setTargetIp, toggleDemoMode } = useGt7Telemetry()
+const { debugEnabled, debugStatus, toggleDebugLogging } = useDebugLogging()
 
 const editingIp = ref(false)
 const ipInput = ref('')
@@ -140,6 +152,28 @@ function applyTargetIp() {
             @click="telemetryStore.toggleUnit()"
           >
             {{ unit === 'kmh' ? 'KM/H' : 'MPH' }}
+          </button>
+
+          <!-- Debug Logging Toggle -->
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors"
+            :class="
+              debugEnabled
+                ? 'border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
+                : 'border-slate-800 bg-slate-900/80 text-slate-300 hover:bg-slate-800'
+            "
+            :title="
+              debugEnabled && debugStatus.logFilePath
+                ? `Recording every ${debugStatus.sampleInterval}th packet to ${debugStatus.logFilePath}`
+                : `Toggle debug logging (records every ${debugStatus.sampleInterval}th telemetry packet to file)`
+            "
+            @click="toggleDebugLogging"
+          >
+            <Bug class="h-3.5 w-3.5" />
+            <span>
+              {{ debugEnabled ? `Debug (${debugStatus.recordedCount})` : 'Debug Log' }}
+            </span>
           </button>
 
           <!-- Demo Toggle -->

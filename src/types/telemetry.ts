@@ -127,6 +127,25 @@ export interface Gt7Telemetry {
   extended: Gt7ExtendedData | null
 }
 
+export type TelemetryLogSource = 'live' | 'demo'
+
+export interface DebugLoggingStatus {
+  enabled: boolean
+  sampleInterval: number
+  receivedCount: number
+  recordedCount: number
+  logFilePath: string | null
+  lastRecordedAt: number | null
+}
+
+export interface TelemetryDebugRecord {
+  recordedAt: string
+  sampleNumber: number
+  packetNumber: number
+  source: TelemetryLogSource
+  telemetry: Gt7Telemetry
+}
+
 export interface BridgeStatus {
   connected: boolean
   psIp: string
@@ -135,12 +154,13 @@ export interface BridgeStatus {
   packetsPerSec: number
   lastPacketAt: number | null
   error: string | null
+  debugLogging: DebugLoggingStatus
 }
 
 export type WsServerMessage =
   { type: 'telemetry'; data: Gt7Telemetry } | { type: 'status'; data: BridgeStatus }
 
-export interface WsClientMessage {
-  type: 'setTarget'
-  psIp: string
-}
+export type WsClientMessage =
+  | { type: 'setTarget'; psIp: string }
+  | { type: 'setDebugLogging'; enabled: boolean; sampleInterval?: number }
+  | { type: 'logTelemetrySample'; data: Gt7Telemetry; source: TelemetryLogSource }

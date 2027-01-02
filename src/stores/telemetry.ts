@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import type { BridgeStatus, Gt7Telemetry } from '../types/telemetry'
+import type { BridgeStatus, DebugLoggingStatus, Gt7Telemetry } from '../types/telemetry'
 
 export interface PedalSample {
   throttle: number
@@ -118,6 +118,15 @@ function createEmptyPedalHistory(): PedalSample[] {
   return Array.from({ length: TRACE_LENGTH }, () => ({ throttle: 0, brake: 0 }))
 }
 
+const DEFAULT_DEBUG_STATUS: DebugLoggingStatus = {
+  enabled: false,
+  sampleInterval: 600,
+  receivedCount: 0,
+  recordedCount: 0,
+  logFilePath: null,
+  lastRecordedAt: null,
+}
+
 export const useTelemetryStore = defineStore('telemetry', () => {
   const telemetry = ref<Gt7Telemetry>(structuredClone(DEFAULT_TELEMETRY))
   const bridgeStatus = ref<BridgeStatus>({
@@ -128,9 +137,11 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     packetsPerSec: 0,
     lastPacketAt: null,
     error: null,
+    debugLogging: { ...DEFAULT_DEBUG_STATUS },
   })
   const wsConnected = ref(false)
   const demoMode = ref(false)
+  const debugLoggingEnabled = ref(false)
   const unit = ref<SpeedUnit>('mph')
   const pedalHistory = ref<PedalSample[]>(createEmptyPedalHistory())
 
@@ -150,6 +161,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
 
   function setBridgeStatus(status: BridgeStatus) {
     bridgeStatus.value = status
+    debugLoggingEnabled.value = status.debugLogging.enabled
   }
 
   function setWsConnected(connected: boolean) {
@@ -158,6 +170,18 @@ export const useTelemetryStore = defineStore('telemetry', () => {
 
   function setDemoMode(enabled: boolean) {
     demoMode.value = enabled
+  }
+
+  function setDebugLoggingEnabled(enabled: boolean, sampleInterval?: number) {
+    debugLoggingEnabled.value = enabled
+    bridgeStatus.value = {
+      ...bridgeStatus.value,
+      debugLogging: {
+        ...bridgeStatus.value.debugLogging,
+        enabled,
+        sampleInterval: sampleInterval ?? bridgeStatus.value.debugLogging.sampleInterval,
+      },
+    }
   }
 
   function toggleUnit() {
@@ -169,6 +193,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     bridgeStatus,
     wsConnected,
     demoMode,
+    debugLoggingEnabled,
     unit,
     pedalHistory,
     isLive,
@@ -177,6 +202,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     setBridgeStatus,
     setWsConnected,
     setDemoMode,
+    setDebugLoggingEnabled,
     toggleUnit,
   }
 })
