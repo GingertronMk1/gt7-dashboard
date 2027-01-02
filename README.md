@@ -134,7 +134,9 @@ Open **http://localhost:4173** (or the LAN URL printed in the terminal).
 ```text
 gt7-dashboard/
 ├── AGENTS.md                  # Project AI rules (directory README policy)
-├── .github/workflows/ci.yml   # GitHub Actions CI (format, lint, test, build)
+├── .github/
+│   ├── dependabot.yml         # Weekly Dependabot updates (npm & GitHub Actions)
+│   └── workflows/ci.yml       # GitHub Actions CI (format, lint, test, build & Dependabot auto-merge)
 ├── bin/
 │   ├── dev.sh                 # Start dev server + telemetry bridge
 │   ├── serve.sh               # Build & serve production app + telemetry bridge
